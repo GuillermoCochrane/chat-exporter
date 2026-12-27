@@ -779,7 +779,7 @@ Con esta actualización, la extensión cubre los escenarios principales de uso r
 ## Referencias
 
 - [Bitácora de depuración: CAPTURE_PAGINATION_DEBUG](../../assets/docs/research/extension/CAPTURE_PAGINATION_DEBUG.md)
-- [Evaluación de advertencia: CAPTURE_WARNING_BEHAVIOR](../../assets/docs/research/extension/CAPTURE_WARNING_BEHAVIOR.md)
+- [Evaluación de advertencia: CAPTURE_WARNING_BEHAVIOR](../../assets/docs/research/extension/CAPTURE_WARNING_BEHAVIO.md)
 - [Experimentos consolidados: LABORATORY](../LABORATORY.md)
 
 ---
