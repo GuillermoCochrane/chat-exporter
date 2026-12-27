@@ -22,103 +22,17 @@ En el futuro podrán incorporarse otras interfaces (API REST, Clipboard, stdin, 
 
 # Arquitectura
 
-```text
-            Interfaces
-────────────────────────────────────
-
-CLI
-
-Chrome Extension
-
-REST API
-
-Clipboard
-
-stdin
-
-...
-
-            │
-            ▼
-
-──── Pipeline Profile ────
-
-            │
-            ▼
-
-──── Pipeline Config ─────
-
-            │
-            ▼
-
-──────── runExporter ─────
-
-            │
-            ▼
-
-── Conversation Source ───
-
-            │
-            ▼
-
-Conversation (RAW)
-
-            │
-            ▼
-
-──────── runPipeline ─────
-
-Inspector
-
-  ↓
-
-Parser
-
-  ↓
-
-Sorter
-
-  ↓
-
-Filter (por rol opcional)
-
-  ↓
-
-Normalizer
-
-  ↓
-
-Modelo canónico
-
-            │
-            ▼
-
-────────── Renderers ─────────
-
-Markdown
-
-HTML
-
-TXT
-
-PDF
-
-...
-
-            │
-            ▼
-
-────────── Outputs ──────────
-
-Archivo
-
-Download
-
-Clipboard
-
-HTTP Response
-
-...
+```mermaid
+flowchart TD
+    A[Interfaces] --> B[Pipeline Profile]
+    B --> C[Pipeline Config]
+    C --> D[runExporter]
+    D --> E[Conversation Source]
+    E --> F["Conversation (RAW)"]
+    F --> G[runPipeline]
+    G --> H["Inspector → Parser → Sorter → Filter (por rol opcional) → Normalizer → Modelo canónico"]
+    H --> I[Renderers]
+    I --> J[Outputs]
 ```
 
 # Contratos
@@ -261,44 +175,24 @@ La captura de la conversación se realiza mediante dos mecanismos complementario
 
 #### Flujo paginado
 
-```text
-ChatGPT (conversación existente)
-    │
-    ▼
-inject.js intercepta fetch
-    │
-    ▼
-GET /backend-api/conversations/{id}
-    │
-    ▼
-scroll automático para recorrer todas las páginas
-    │
-    ▼
-capture.js acumula respuestas
-    │
-    ▼
-estado `conversation`
+```mermaid
+flowchart TD
+    A["ChatGPT (conversación existente)"] --> B[inject.js intercepta fetch]
+    B --> C["GET /backend-api/conversations/{id}"]
+    C --> D[scroll automático para recorrer todas las páginas]
+    D --> E[capture.js acumula respuestas]
+    E --> F["estado conversation"]
 ```
 
 #### Flujo SSE
 
-```text
-ChatGPT (conversación nueva)
-    │
-    ▼
-POST /backend-api/f/conversation/prepare
-    │
-    ▼
-POST /backend-api/f/conversation
-    │
-    ▼
-stream SSE
-    │
-    ▼
-streamCapture.js reconstruye mensajes
-    │
-    ▼
-estado `conversation`
+```mermaid
+flowchart TD
+    A["ChatGPT (conversación nueva)"] --> B["POST /backend-api/f/conversation/prepare"]
+    B --> C["POST /backend-api/f/conversation"]
+    C --> D[stream SSE]
+    D --> E[streamCapture.js reconstruye mensajes]
+    E --> F["estado conversation"]
 ```
 
 Ambos flujos alimentan el mismo estado y son transparentes para el Core.
@@ -307,21 +201,13 @@ Ambos flujos alimentan el mismo estado y son transparentes para el Core.
 
 La exportación se inicia desde el popup:
 
-```text
-popup.js
-    │
-    ▼
-runtime.sendMessage(EXPORT)
-    │
-    ▼
-background.js
-    │
-    ▼
-exportHandlers[format]()
-    │
-    ├── json → descarga directa
-    │
-    └── md   → runExporter → outputHandler → descarga
+```mermaid
+flowchart TD
+    A[popup.js] --> B["runtime.sendMessage(EXPORT)"]
+    B --> C[background.js]
+    C --> D["exportHandlers[format]()"]
+    D --> E["json → descarga directa"]
+    D --> F["md → runExporter → outputHandler → descarga"]
 ```
 
 - `popup.js` presenta opciones de exportación: formato (MD/JSON), modo compacto y filtro de roles.
