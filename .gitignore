@@ -145,7 +145,7 @@ vite.config.ts.timestamp-*
 # sensitive files
 dist.zip
 
-assets/docs/research/development/*
+assets/docs/research/development/investigation*
 
 assets/output/*
 !assets/output/.gitkeep
