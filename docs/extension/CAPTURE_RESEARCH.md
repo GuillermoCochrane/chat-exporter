@@ -630,37 +630,20 @@ La API de ChatGPT separó ambos flujos.
 
 La investigación permitió definir una arquitectura simple y completamente desacoplada.
 
-```text
-Usuario
-    │
-    ▼
-Background
-    │
-    ▼
-Content Script
-    │
-    ▼
-Inject Script
-    │
-Intercepta window.fetch()
-    │
-    ├── Captura paginada
-    │        └── Scroll automático
-    │
-    └── Captura SSE
-             └── Reconstrucción de turnos
-    │
-    ▼
-Conversación cruda
-    │
-    ▼
-Content Script
-    │
-    ▼
-Background
-    │
-    ▼
-AI Chat Exporter Core
+```mermaid
+flowchart TD
+    A[Usuario] --> B[Background]
+    B --> C[Content Script]
+    C --> D[Inject Script]
+    D -->|"Intercepta window.fetch()"| E["Captura paginada"]
+    D -->|"Intercepta window.fetch()"| F["Captura SSE"]
+    E --> G["Scroll automático"]
+    F --> H["Reconstrucción de turnos"]
+    G --> I[Conversación cruda]
+    H --> I
+    I --> J[Content Script]
+    J --> K[Background]
+    K --> L[AI Chat Exporter Core]
 ```
 
 ## Responsabilidades
