@@ -21,6 +21,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 - [x] Pipeline Profiles
 - [x] Inspector
 - [x] Parser adaptado a conversaciones paginadas
+- [x] Deduplicación por id en parser
 - [x] Sorter con failsafe por `parent_id`
 - [x] Filter
 - [x] Filtro por rol (user/assistant/all)

@@ -412,6 +412,8 @@ No filtra ni modifica contenido.
 
 Cuenta con pruebas automatizadas independientes.
 
+El parser garantiza que la lista de mensajes resultante no contenga `id` duplicados. Si una misma conversación llega con páginas repetidas o con mensajes solapados entre páginas, el parser conserva la primera ocurrencia de cada `id` y descarta las siguientes. Los mensajes sin `id` se conservan tal cual, sin deduplicar.
+
 ### filter.js
 
 Filtra los mensajes conversacionales.

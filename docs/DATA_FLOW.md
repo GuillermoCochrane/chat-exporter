@@ -149,6 +149,8 @@ Ambas producen como salida el modelo interno `Message[]`.
 
 A partir de este punto, el resto del sistema deja de depender del proveedor original.
 
+El Adapter garantiza que `Message[]` no contenga `id` duplicados. Si una misma conversación llega con páginas repetidas o con mensajes solapados entre páginas, el Adapter conserva la primera ocurrencia de cada `id` y descarta las siguientes. Los mensajes sin `id` se conservan tal cual, sin deduplicar.
+
 ---
 
 ## Modelo interno

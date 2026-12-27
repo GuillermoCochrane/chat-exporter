@@ -13,6 +13,7 @@
   - [v1.2.4 — Rediseño visual y UX del popup](#v124--rediseño-visual-y-ux-del-popup)
   - [v1.3.1 — Sistema multi‑idioma y preparación para publicación](#v131--sistema-multiidioma-y-preparación-para-publicación)
   - [v1.5.0 — Captura SSE y UX avanzada](#v150--captura-sse-y-ux-avanzada)
+  - [v1.5.1 — Deduplicación en el parser](#v151--deduplicación-en-el-parser)
 - [Descubrimientos](#descubrimientos)
   - [Desarrollo](#desarrollo)
   - [Pre Release](#pre-release)
@@ -1429,6 +1430,32 @@ La descarga sugiere un nombre descriptivo y seguro, mejorando la organización d
 
 ---
 
+### v1.5.1 — Deduplicación en el parser
+
+### E-059
+
+#### Objetivo
+
+Confirmar si el bug de duplicación en `Renderizar_archivo_EJS_modificado_chatgpt.md` era un cambio de contrato de ChatGPT o un problema de la fuente.
+
+#### Resultado
+
+✔ Confirmado.
+
+#### Observaciones
+
+- El JSON viejo (`Renderizar_archivo_EJS_modificado_chatgpt.json`) contiene dos `Page` idénticas (`[P, P]`): misma `url`, mismo `data.title`, mismos `data.messages[]`, mismos `id`, mismo `create_time`, mismo `page_info`.
+- El contrato del JSON viejo es el mismo que el actual (paginado, `data.messages[]`, `content_type: "text"`, `create_time` segundos, `parent_id` en metadata). No es cambio de contrato.
+- `parser.js` hacía `push` sin deduplicar. Ninguna etapa del pipeline deduplicaba (`parser`, `sorter`, `filter`, `normalizer`, `markdown` asumen `id` único).
+- `sortMessagesSafe` se confunde con ids duplicados: `byId` (Map) colapsa a la última ocurrencia; el failsafe por `parent_id` reubica hijos contra la copia equivocada del padre.
+- El MD resultante duplicaba cada mensaje y desalineaba el orden (5 usuarios seguidos, después 5 assistant duplicados).
+- El fix es dedup por `id` en `parser.js` (Adapter), keep first, `if (id != null)`, sin desempate por timestamp. `sortMessagesSafe` no se toca.
+- `Message[]` de salida del Adapter tiene ids únicos (garantía del contrato). `DATA_FLOW.md` y `ARCHITECTURE.md` actualizados. ADR-0035 registra la decisión de dedup en el Adapter, no en módulo separado.
+
+#### Conclusión
+
+El bug viejo no era cambio de contrato: era página duplicada + falta de dedup. La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados y deja al resto del pipeline asumiendo ids únicos. El contrato `Message[]` queda reforzado.
+
 ## Descubrimientos
 
 ### Desarrollo
@@ -1492,6 +1519,7 @@ La descarga sugiere un nombre descriptivo y seguro, mejorando la organización d
 - El título de la conversación puede recuperarse tanto de páginas paginadas como del stream SSE.
 - Sanitizar nombres de archivo con `_` mejora la legibilidad y evita caracteres inválidos.
 - Separar la obtención del proveedor en un servicio encapsula la lógica de mensajería.
+- La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados; el resto del pipeline puede asumir ids únicos.
 
 ### Pre Release
 

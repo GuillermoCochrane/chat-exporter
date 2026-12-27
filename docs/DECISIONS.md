@@ -931,3 +931,43 @@ La captura anterior solo contemplaba respuestas JSON directas.
 Aceptada.
 
 ---
+
+## ADR-0035
+
+#### Fecha
+
+2026-12-26
+
+#### Título
+
+Deduplicar por `id` en el Adapter, no en módulo separado.
+
+#### Motivación
+
+El bug de duplicación en `Renderizar_archivo_EJS_modificado_chatgpt.md` reveló que el JSON capturado puede contener páginas repetidas (`[P, P]` idénticas) o mensajes solapados entre páginas. Ninguna etapa del pipeline deduplicaba: `parser.js` hacía `push` sin chequear `id`, y `sortMessagesSafe` se confundía con ids duplicados (`byId` colapsaba a la última ocurrencia; el failsafe por `parent_id` reubicaba hijos contra la copia equivocada del padre). El MD resultante duplicaba cada mensaje y desalineaba el orden.
+
+El contrato `Message[]` de salida del Adapter asumía implícitamente ids únicos. Había que decidir dónde garantizar esa unicidad.
+
+#### Alternativas consideradas
+
+- **Nuevo módulo `deduplicator.js` después del parser.** SRP estricto, pero KISS: un módulo para una operación trivial. Además, el precedente ADR-0032 (extender `filter.js` vs crear `filterByRole.js`) ya había resuelto que cuando la responsabilidad es la misma, se extiende el módulo existente. Un módulo aparte obligaría a tocar `pipeline.js` + `ARCHITECTURE.md` + `DATA_FLOW.md` + `ROADMAP.md`, sin beneficio funcional.
+- **Dedup en `sorter.js`.** Viola SRP (el sorter ordena, no deduplica) y solo arregla el orden, no la duplicación.
+- **Dedup en `filter.js` o `normalizer.js`.** No es su responsabilidad. El filter filtra por rol y `content_type`; el normalizer transforma al modelo interno. Deduplicar en esas etapas sería acoplar un problema del Adapter a módulos aguas abajo.
+- **Dedup de páginas** (antes del parser). Cubre solo `[P, P]` idénticas, no bordes compartidos entre páginas. Dedup de mensajes es más general.
+- **Validar y rechazar si hay duplicados.** Deja al usuario sin exportación cuando el dedup silencioso produce MD correcto. YAGNI.
+- **Desempate por timestamp.** En los casos reales (`[P, P]` idénticas, bordes compartidos), el mismo `id` tiene el mismo `create_time`. El timestamp no desempata. Y si dos mensajes con mismo `id` tuvieran distinto `create_time`, no hay forma de saber cuál es "el correcto". YAGNI.
+
+#### Consecuencia
+
+- `parser.js` deduplica por `id` al construir `Message[]`: `seenIds = new Set()`; `if (id != null) { if (seenIds.has(id)) continue; seenIds.add(id); }`; keep first; sin desempate por timestamp; mensajes sin `id` pasan tal cual.
+- `Message[]` de salida del Adapter tiene ids únicos. El resto del pipeline puede asumir esa garantía.
+- `sortMessagesSafe` no se toca: con ids únicos, `byId` (Map) y el failsafe por `parent_id` funcionan correctamente.
+- `DATA_FLOW.md` y `ARCHITECTURE.md` actualizados: el Adapter garantiza `Message[]` sin `id` duplicados.
+- Test de dedup agregado en `test/parser.test.js`: `[P, P]` duplicado → 6 mensajes únicos (no 12), ids únicos, orden preservado.
+- No se introduce módulo nuevo. No se toca `pipeline.js`.
+
+#### Estado
+
+Aceptada.
+
+---
