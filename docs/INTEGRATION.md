@@ -76,6 +76,10 @@ Parser
 
   ↓
 
+Sorter
+
+  ↓
+
 Filter (por rol opcional)
 
   ↓

@@ -278,6 +278,9 @@ Inspector
 Parser
         │
         ▼
+Sorter
+        │
+        ▼
 Filter
         │
         ▼

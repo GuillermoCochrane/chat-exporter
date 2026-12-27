@@ -206,6 +206,10 @@ Message[]
 
 ↓
 
+Sorter
+
+↓
+
 Filter
 
 ↓
