@@ -198,7 +198,6 @@ Las funcionalidades listadas a continuación no forman parte del objetivo de la 
 
 ### Conversation Sources y Adapters previstos
 
-- ChatGPT
 - Gemini
 - Claude
 - DeepSeek
@@ -206,7 +205,6 @@ Las funcionalidades listadas a continuación no forman parte del objetivo de la 
 
 ## Nuevas interfaces
 
-- Extensión para Chrome.
 - API.
 - Aplicación de escritorio.
 
