@@ -1,5 +1,9 @@
 export const CHANGELOGTRANSLATIONS = {
-  // Changelog navbar
+  //! Changelog navbar
+  "anchor-v152": {
+    en: "v1.5.2 — Parser dedup & docs cleanup",
+    es: "v1.5.2 — Deduplicación en parser y limpieza de docs",
+  },
   "anchor-v151": {
     en: "v1.5.1 — Provider detection",
     es: "v1.5.1 — Detección de proveedor",
@@ -43,6 +47,29 @@ export const CHANGELOGTRANSLATIONS = {
   "anchor-older": {
     en: "Older versions",
     es: "Versiones anteriores",
+  },
+
+  //! Changelog content
+  // v1.5.2
+  "changelog-v152-title": {
+    en: " — Parser dedup & documentation cleanup",
+    es: " — Deduplicación en parser y limpieza documental",
+  },
+  "changelog-v152-item1": {
+    en: "Deduplicated messages by id in parser.js.",
+    es: "Se deduplicaron los mensajes por id en parser.js.",
+  },
+  "changelog-v152-item2": {
+    en: "Fixed documentation: Sorter in pipeline diagrams, broken link, duplicate experiments, ROADMAP updates.",
+    es: "Se corrigió documentación: Sorter en diagramas del pipeline, link roto, experimentos duplicados, actualizaciones de ROADMAP.",
+  },
+  "changelog-v152-item3": {
+    en: "Added methodology documentation to the repository (workflow, documentation method, git guidelines, sprint method).",
+    es: "Se agregó documentación metodológica al repositorio (workflow, método de documentación, guías de git, método de sprint).",
+  },
+  "changelog-v152-item4": {
+    en: "Migrated architecture diagrams to Mermaid (13 diagrams across 7 docs).",
+    es: "Se migraron los diagramas de arquitectura a Mermaid (13 diagramas en 7 documentos).",
   },
 
   // v1.5.1
