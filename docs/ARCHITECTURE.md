@@ -238,26 +238,14 @@ Esta separación permite incorporar nuevas interfaces, nuevas fuentes y nuevos f
 
 ## Orquestación
 
-```text
-Interface
-        │
-        ▼
-Pipeline Profile
-        │
-        ▼
-Pipeline Config
-        │
-        ▼
-runExporter
-        │
-        ▼
-Conversation Source
-        │
-        ▼
-Conversation
-        │
-        ▼
-runPipeline
+```mermaid
+flowchart TD
+    A[Interface] --> B[Pipeline Profile]
+    B --> C[Pipeline Config]
+    C --> D[runExporter]
+    D --> E[Conversation Source]
+    E --> F[Conversation]
+    F --> G[runPipeline]
 ```
 
 `runExporter()` coordina la ejecución completa.
@@ -268,26 +256,14 @@ Resuelve la fuente correspondiente, obtiene la conversación, ejecuta el pipelin
 
 ## Procesamiento
 
-```text
-Conversation
-        │
-        ▼
-Inspector
-        │
-        ▼
-Parser
-        │
-        ▼
-Sorter
-        │
-        ▼
-Filter
-        │
-        ▼
-Normalizer
-        │
-        ▼
-Normalized Conversation
+```mermaid
+flowchart TD
+    A[Conversation] --> B[Inspector]
+    B --> C[Parser]
+    C --> D[Sorter]
+    D --> E[Filter]
+    E --> F[Normalizer]
+    F --> G[Normalized Conversation]
 ```
 
 `runPipeline()` representa el núcleo puro del proyecto.
