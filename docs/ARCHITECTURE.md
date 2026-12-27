@@ -449,6 +449,8 @@ No conoce ningún formato de salida.
 
 Cuenta con pruebas automatizadas independientes.
 
+El archivo reside en `src/utilities/formatter.js`; su responsabilidad forma parte del pipeline.
+
 ### renderers/
 
 Contendrá los distintos renderizadores soportados por el proyecto.
