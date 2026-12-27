@@ -138,34 +138,21 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 
 # Pipeline
 
-```text
-Interface
-   ↓
-Pipeline Profile
-   ↓
-Pipeline Config
-   ↓
-runExporter
-   ↓
-Conversation Source
-   ↓
-Conversation
-   ↓
-runPipeline
-   ↓
-Inspector
-   ↓
-Parser
-   ↓
-Sorter
-   ↓
-Filter
-   ↓
-Normalizer
-   ↓
-Renderer
-   ↓
-Output
+```mermaid
+flowchart TD
+    A[Interface] --> B[Pipeline Profile]
+    B --> C[Pipeline Config]
+    C --> D[runExporter]
+    D --> E[Conversation Source]
+    E --> F[Conversation]
+    F --> G[runPipeline]
+    G --> H[Inspector]
+    H --> I[Parser]
+    I --> J[Sorter]
+    J --> K[Filter]
+    K --> L[Normalizer]
+    L --> M[Renderer]
+    M --> N[Output]
 ```
 
 ---
