@@ -28,36 +28,15 @@ Esta separación permite incorporar nuevas interfaces, nuevas fuentes de datos o
 
 El recorrido completo de una conversación puede resumirse de la siguiente manera:
 
-```text
-Conversation Source
-
-↓
-
-Conversation (RAW)
-
-↓
-
-Conversation Adapter
-
-↓
-
-Message[]
-
-↓
-
-Filter
-
-↓
-
-Normalizer
-
-↓
-
-Renderer
-
-↓
-
-Output
+```mermaid
+flowchart TD
+    A[Conversation Source] --> B["Conversation (RAW)"]
+    B --> C[Conversation Adapter]
+    C --> D["Message[]"]
+    D --> E[Filter]
+    E --> F[Normalizer]
+    F --> G[Renderer]
+    G --> H[Output]
 ```
 
 Cada bloque representa una responsabilidad distinta dentro del sistema.
@@ -189,32 +168,14 @@ La segunda corresponde al **pipeline** (`runPipeline`), que implementa exclusiva
 
 Su flujo actual puede resumirse de la siguiente manera:
 
-```text
-Conversation
-
-↓
-
-Inspector
-
-↓
-
-Parser
-
-↓
-
-Message[]
-
-↓
-
-Sorter
-
-↓
-
-Filter
-
-↓
-
-Normalizer
+```mermaid
+flowchart TD
+    A[Conversation] --> B[Inspector]
+    B --> C[Parser]
+    C --> D["Message[]"]
+    D --> E[Sorter]
+    E --> F[Filter]
+    F --> G[Normalizer]
 ```
 
 Cada módulo posee una única responsabilidad y trabaja exclusivamente sobre el contrato recibido.
