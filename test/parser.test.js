@@ -87,3 +87,48 @@ console.log(`\n${passed}/${tests.length} tests superados.`);
 if (passed !== tests.length) process.exit(1);
 
 console.log("\n✔ parser.test.js OK");
+
+// ------------------------------------------------------------------
+// Caso adicional: dedup por id (páginas duplicadas)
+// ------------------------------------------------------------------
+{
+  const raw = await loadConversation({
+    input: "test/fixtures/test_data_paginated_SMALL.json",
+  });
+  const doubled = [...raw, ...raw];
+  const messages = extractMessages(doubled);
+
+  const uniqueIds = new Set(messages.map((m) => m.id));
+
+  const dedupTests = [
+    {
+      name: "Dedup: 6 mensajes únicos (no 12)",
+      run: () => messages.length === 6,
+    },
+    {
+      name: "Dedup: todos los id son únicos",
+      run: () => uniqueIds.size === messages.length,
+    },
+    {
+      name: "Dedup: orden preservado (user-1 primero)",
+      run: () => messages[0].id === "user-1",
+    },
+  ];
+
+  let dedupPassed = 0;
+
+  for (const t of dedupTests) {
+    if (t.run()) {
+      console.log(`✔ ${t.name}`);
+      dedupPassed++;
+    } else {
+      console.log(`✖ ${t.name}`);
+    }
+  }
+
+  console.log(`\n${dedupPassed}/${dedupTests.length} tests de dedup superados.`);
+
+  if (dedupPassed !== dedupTests.length) process.exit(1);
+
+  console.log("\n✔ parser.test.js (dedup) OK");
+}
