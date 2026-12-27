@@ -97,28 +97,17 @@ Conectar la extensión con el pipeline existente de AI Chat Exporter.
 
 ### Flujo actual
 
-```text
-ChatGPT
-      │
-      ├── conversación existente → paginación
-      │
-      └── conversación nueva → SSE
-                │
-                ▼
-          Inject Script
-                │
-                ▼
-          Content Script
-                │
-                ▼
-             Background
-                │
-                ▼
-          Popup → EXPORT
-                │
-                ├── JSON → descarga directa
-                │
-                └── MD   → runExporter → descarga
+```mermaid
+flowchart TD
+    A[ChatGPT] --> B["conversación existente → paginación"]
+    A --> C["conversación nueva → SSE"]
+    B --> D[Inject Script]
+    C --> D
+    D --> E[Content Script]
+    E --> F[Background]
+    F --> G["Popup → EXPORT"]
+    G --> H["JSON → descarga directa"]
+    G --> I["MD → runExporter → descarga"]
 ```
 
 La extensión reutiliza el pipeline del Core y ofrece al usuario un popup para seleccionar el formato de exportación.
