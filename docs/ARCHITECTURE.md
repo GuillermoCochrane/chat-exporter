@@ -567,7 +567,8 @@ Dependiendo del flujo, delega en:
 - `capture.js`: para captura paginada pasiva;
 - `streamCapture.js`: para captura de conversaciones nuevas;
 - `scroll.js`: para forzar la carga completa;
-- `state.js`: para encapsular el estado.
+- `state.js`: para encapsular el estado;
+- `messaging.js`: para atender mensajes del content script y responder.
 
 No descarga archivos ni interpreta conversaciones.
 
