@@ -1,6 +1,6 @@
 //* Language handler orquestrators
 
-import { setStartingFlag, flagHandler } from './flaghandler.js';
+import { setStartingFlag, flagHandler } from './flagHandler.js';
 import { setLanguage, loadLanguage, saveLanguage } from './languageSettings.js';
 import {$} from '../utilities/dom.js';
 
