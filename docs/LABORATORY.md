@@ -896,53 +896,6 @@ Unificar el contrato permite agregar nuevas fuentes sin modificar el orquestador
 
 ---
 
-### E-037
-
-#### Objetivo
-
-Desacoplar completamente el mecanismo de salida del orquestador para permitir que el Core funcione en entornos sin Node.js.
-
-#### Resultado
-
-✔ Confirmado.
-
-#### Observaciones
-
-- Se eliminó la importación de `writer.js` desde `exporter.js`.
-- El orquestador ahora recibe una función `config.outputHandler` inyectada por la interfaz.
-- La CLI define su propio handler usando `writeFileContent`.
-- La extensión define el suyo usando `chrome.downloads`.
-- El Core dejó de depender de `fs` y puede ejecutarse en cualquier entorno.
-
-#### Conclusión
-
-Inyectar el mecanismo de salida elimina la última dependencia del Core con Node.js y permite reutilizar el pipeline desde la extensión sin modificaciones.
-
----
-
-### E-038
-
-#### Objetivo
-
-Unificar el contrato de las Conversation Sources para que el orquestador no necesite conocer los detalles de cada fuente.
-
-#### Resultado
-
-✔ Confirmado.
-
-#### Observaciones
-
-- Todas las fuentes pasaron a recibir el objeto `config` completo.
-- `jsonFile` extrae `config.input`, `extensionSource` extrae `config.conversation`.
-- El orquestador invoca a todas las fuentes de manera uniforme: `source(config)`.
-- Se creó `ExtensionSource` para conversaciones capturadas por la extensión.
-
-#### Conclusión
-
-Unificar el contrato permite agregar nuevas fuentes sin modificar el orquestador. Cada fuente extrae del `config` lo que necesita.
-
----
-
 ### E-039
 
 #### Objetivo
