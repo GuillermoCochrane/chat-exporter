@@ -2,13 +2,21 @@ export function extractMessages(conversation) {
   const pages = Array.isArray(conversation) ? conversation : [];
 
   const messages = [];
+  const seenIds = new Set();
 
   for (const page of pages) {
     const pageMessages = page.data?.messages ?? [];
 
     for (const message of pageMessages) {
+      const id = message.id;
+
+      if (id != null) {
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+      }
+
       messages.push({
-        id: message.id,
+        id,
         parent: message.metadata?.parent_id ?? null,
         children: [],
 
