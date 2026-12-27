@@ -4,6 +4,39 @@ Este documento resume la evolución del proyecto versión por versión y registr
 
 ---
 
+# v1.5.2 — Deduplicación en el parser y limpieza documental
+
+* Se deduplican los mensajes por `id` en `parser.js`:
+  - Si una conversación llega con páginas repetidas o con mensajes solapados entre páginas, el parser conserva la primera ocurrencia de cada `id` y descarta las siguientes.
+  - Los mensajes sin `id` se conservan tal cual, sin deduplicar.
+  - `sortMessagesSafe` no se toca: con ids únicos, el failsafe por `parent_id` funciona correctamente.
+  - Se agrega test de dedup en `test/parser.test.js`: `[P, P]` duplicado → 6 mensajes únicos (no 12), ids únicos, orden preservado.
+  - Se actualiza `DATA_FLOW.md`, `ARCHITECTURE.md`, `LABORATORY.md`, `DECISIONS.md` (ADR-0035) y `ROADMAP.md`.
+* Se corrige la documentación:
+  - Se agrega `Sorter` a los diagramas de `runPipeline` en `ARCHITECTURE.md`, `DATA_FLOW.md` e `INTEGRATION.md`.
+  - Se corrige el link a `CAPTURE_WARNING_BEHAVIO.md` en `CAPTURE_RESEARCH.md`.
+  - Se eliminan los experimentos duplicados `E-037` y `E-038` en `LABORATORY.md`.
+  - Se aclara la ubicación de `formatter.js` (`src/utilities/`) en `ARCHITECTURE.md`.
+  - Se menciona `messaging.js` en la sección `inject.js` de `ARCHITECTURE.md`.
+  - Se quitan `ChatGPT` y `Extensión para Chrome` de las listas de "previstos" en `ROADMAP.md`.
+* Se incorpora la documentación metodológica al repositorio:
+  - `assets/docs/research/development/DEVELOPMENT_WORKFLOW.md`
+  - `assets/docs/research/development/DOCUMENTATION_METHOD.md`
+  - `assets/docs/research/development/GIT_GUIDELINES.md`
+  - `assets/docs/research/development/SPRINT_METHOD.md`
+  - Se agrega la práctica de verificación con `git diff` en `DOCUMENTATION_METHOD.md`.
+* Se migran los diagramas de arquitectura a Mermaid:
+  - `ARCHITECTURE.md` (Orquestación, Procesamiento).
+  - `DATA_FLOW.md` (Flujo general, Core).
+  - `INTEGRATION.md` (Arquitectura, Flujo paginado, Flujo SSE, Exportación).
+  - `docs/extension/ARCHITECTURE.md` (Arquitectura general, Arquitectura interna).
+  - `docs/extension/CAPTURE_RESEARCH.md` (Arquitectura final).
+  - `docs/extension/ROADMAP.md` (Flujo actual).
+  - `ROADMAP.md` (Pipeline).
+  - 13 diagramas en 7 documentos.
+
+---
+
 # v1.5.1 — Detección dinámica de proveedor y nombres descriptivos de descarga
 
 * Se agrega detección automática del proveedor por URL:
