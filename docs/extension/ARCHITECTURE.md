@@ -14,126 +14,80 @@ Toda la lógica de procesamiento permanece dentro del Core de AI Chat Exporter.
 
 # Arquitectura general
 
-```text
-                ChatGPT
-                    │
-                    ▼
-              Inject Script
-                    │
-            Captura fetch y SSE
-                    │
-                    ▼
-          Páginas o turnos crudos
-                    │
-                    ▼
-             Content Script
-          (puente de comunicación)
-                    │
-                    ▼
-               Background
-        (coordinación y exportación)
-                    │
-                    ▼
-          AI Chat Exporter Core
-                    │
-                    ▼
-                  Parser
-                    │
-                    ▼
-                Normalizer
-                    │
-                    ▼
-               Exportadores
-              ├──────────────┐
-              ▼              ▼
-          Markdown        JSON
-              │
-              ├──────────────┐
-              ▼              ▼
-            HTML           PDF
+```mermaid
+flowchart TD
+    A[ChatGPT] --> B[Inject Script]
+    B -->|Captura fetch y SSE| C[Páginas o turnos crudos]
+    C --> D[Content Script]
+    D --> E["Background (coordinación y exportación)"]
+    E --> F[AI Chat Exporter Core]
+    F --> G[Parser]
+    G --> H[Normalizer]
+    H --> I[Exportadores]
+    I --> J[Markdown]
+    I --> K[JSON]
+    I --> L[HTML]
+    I --> M[PDF]
 ```
 
 ---
 
 # Arquitectura interna de la extensión
 
-```text
-┌───────────────────────────────────────┐
-│              ChatGPT                  │
-└───────────────────────────────────────┘
-                  │
-                  ▼
-┌───────────────────────────────────────┐
-│            inject.js                  │
-│                                       │
-│ • Intercepta fetch()                  │
-│ • Filtra respuestas                   │
-│ • Captura páginas paginadas           │
-│ • Lee streams SSE                     │
-│ • Reconstruye turnos                  │
-│ • Envía automáticamente               │
-│   la conversación capturada al        │
-│   content script                      │
-└───────────────────────────────────────┘
-                  │
-          window.postMessage()
-          tipo: CONVERSATION
-          tipo: PROGRESS
-                  │
-                  ▼
-┌───────────────────────────────────────┐
-│            content.js                 │
-│                                       │
-│ • Inyecta inject.js                   │
-│ • Actúa como puente                   │
-│ • Reenvía CONVERSATION                │
-│   al background como DOWNLOAD_JSON    │
-│ • Reenvía PROGRESS                    │
-│ • Responde GET_PROVIDER               │
-│ • Atiende solicitudes de              │
-│   recuperación desde background       │
-└───────────────────────────────────────┘
-                  │
-      chrome.runtime.sendMessage()
-          tipo: DOWNLOAD_JSON
-          tipo: PROGRESS
-                  │
-                  ▼
-┌───────────────────────────────────────┐
-│          background.js                │
-│                                       │
-│ • Almacena la última conversación     │
-│ • Responde al popup                   │
-│ • Expone GET_PROVIDER                 │
-│ • Ejecuta exportHandlers              │
-│ • Construye nombres de archivo        │
-│ • Espera confirmación de descarga     │
-│ • Envía notificaciones                │
-│ • Invoca al Core si es Markdown       │
-│ • Descarga el archivo                 │
-└───────────────────────────────────────┘
-                  ▲
-                  │
-      chrome.runtime.sendMessage()
-          tipo: EXPORT
-                  │
-                  │
-┌───────────────────────────────────────┐
-│   popup.html / js/ / styles/          │
-│                                       │
-│ • Toggle de idioma (SVG inline)       │
-│ • Selector de formato (MD / JSON)     │
-│ • Modo compacto (switch)              │
-│ • Filtro de roles (radio buttons)     │
-│ • Opciones MD se ocultan en JSON      │
-│ • Encabezado contextual dinámico      │
-│ • Spinner de progreso                 │
-│ • Aviso de actualización              │
-│ • Footer con versión dinámica         │
-│ • Muestra estado de la operación      │
-│ • Traducción multi‑idioma             │
-└───────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A[ChatGPT] --> B[inject.js]
+    B -->|"window.postMessage() — CONVERSATION / PROGRESS"| C[content.js]
+    C -->|"chrome.runtime.sendMessage() — DOWNLOAD_JSON / PROGRESS"| D[background.js]
+    D -->|"chrome.runtime.sendMessage() — EXPORT"| E["popup.html / js/ / styles/"]
+    E -->|"chrome.runtime.sendMessage() — EXPORT"| D
 ```
+
+**Detalle de responsabilidades (texto, no diagrama):**
+
+### inject.js
+
+- Intercepta `fetch()`.
+- Filtra respuestas.
+- Captura páginas paginadas.
+- Lee streams SSE.
+- Reconstruye turnos.
+- Envía automáticamente la conversación capturada al content script.
+
+### content.js
+
+- Inyecta `inject.js`.
+- Actúa como puente.
+- Reenvía `CONVERSATION` al background como `DOWNLOAD_JSON`.
+- Reenvía `PROGRESS`.
+- Responde `GET_PROVIDER`.
+- Atiende solicitudes de recuperación desde background.
+
+### background.js
+
+- Almacena la última conversación.
+- Responde al popup.
+- Expone `GET_PROVIDER`.
+- Ejecuta `exportHandlers`.
+- Construye nombres de archivo.
+- Espera confirmación de descarga.
+- Envía notificaciones.
+- Invoca al Core si es Markdown.
+- Descarga el archivo.
+
+### popup.html / js/ / styles/
+
+- Toggle de idioma (SVG inline).
+- Selector de formato (MD / JSON).
+- Modo compacto (switch).
+- Filtro de roles (radio buttons).
+- Opciones MD se ocultan en JSON.
+- Encabezado contextual dinámico.
+- Spinner de progreso.
+- Aviso de actualización.
+- Footer con versión dinámica.
+- Muestra estado de la operación.
+- Traducción multi‑idioma.
 
 ---
 
