@@ -23,18 +23,36 @@ function compactText(text) {
 
 }
 
+// Renderiza una lista de adjuntos como placeholders Markdown.
+// Retrocompatible: devuelve "" si no hay adjuntos.
+function formatAttachments(attachments = []) {
+  if (!Array.isArray(attachments) || attachments.length === 0) return "";
+
+  return attachments
+    .map((item) =>
+      item?.type === "image_asset_pointer"
+        ? "*[Imagen adjunta]*"
+        : "*[Archivo adjunto]*",
+    )
+    .join("\n");
+}
+
 // Construye la estructura Markdown a partir de un array de mensajes.
 export function buildMarkdown(
   messages,
   { dateFormat = "human", compact = false } = {}
 ) {
-  const formattedMessages = messages.map(({ role, timestamp, text }) => {
-    const compacted = compact ? compactText(text) : text;
-    const body = compact ? compacted : formatQuote(compacted);
-    const header = `## ${formatRole(role)} · ${formatDate(timestamp, dateFormat)}`;
+  const formattedMessages = messages.map(
+    ({ role, timestamp, text = "", attachments }) => {
+      const attachmentsBlock = formatAttachments(attachments);
+      const fullText = [attachmentsBlock, text].filter(Boolean).join("\n\n");
+      const compacted = compact ? compactText(fullText) : fullText;
+      const body = compact ? compacted : formatQuote(compacted);
+      const header = `## ${formatRole(role)} · ${formatDate(timestamp, dateFormat)}`;
 
-    return [header, "", body].join("\n");
-  });
+      return [header, "", body].join("\n");
+    },
+  );
 
   return formattedMessages.join(MESSAGE_SEPARATOR);
 }

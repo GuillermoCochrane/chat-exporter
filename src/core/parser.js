@@ -5,7 +5,9 @@ export function extractMessages(conversation) {
   const seenIds = new Set();
 
   for (const page of pages) {
-    const pageMessages = page.data?.messages ?? [];
+    const pageMessages = Array.isArray(page?.data?.messages)
+      ? page.data.messages
+      : [];
 
     for (const message of pageMessages) {
       const id = message.id;
@@ -21,6 +23,8 @@ export function extractMessages(conversation) {
         children: [],
 
         role: message.author?.role ?? null,
+        recipient: message.recipient ?? null,
+        isHidden: message.metadata?.is_visually_hidden_from_conversation === true,
 
         createTime: message.create_time ?? null,
         updateTime: message.update_time ?? null,
