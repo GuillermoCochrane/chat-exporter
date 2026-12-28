@@ -971,3 +971,42 @@ El contrato `Message[]` de salida del Adapter asumía implícitamente ids único
 Aceptada.
 
 ---
+
+## ADR-0036
+
+#### Fecha
+
+2026-12-28
+
+#### Título
+
+Sanitizer ChatGPT como módulo aparte (`core/sanitizers/`), no inline en normalizer.
+
+#### Motivación
+
+El fix para soportar la salida GenUI de ChatGPT (`<Cite>`, `<Link>`, `<Entity>`, `<AsyncImage>`, `<AsyncImageGroup>`, `WritingBlock`, directivas `{#each}`/`{@body}`, caracteres PUA, contenedores JSX, escapes de Markdown) requiere ~350 líneas de lógica específica. Meterla inline en `normalizer.js` lo haría ilegible y violaría SRP: el normalizer pasaría a hacer dos cosas (transformar al modelo interno **y** resolver el formato específico del proveedor).
+
+#### Alternativas consideradas
+
+- **Inline en `normalizer.js`.** KISS en cantidad de archivos, pero rompe SRP y hace el módulo inmanejable (~350 líneas extra en un archivo de ~30).
+- **Inline en `parser.js`.** El parser es el adapter. Si sanitiza, hace dos cosas (extraer + transformar). Además, `filter` pierde la capacidad de discriminar por `rawContent.parts` (si el parser ya sanitizó, el filter opera sobre texto limpio). Y el parser es "adapter de proveedor", no "sanitizador de formato".
+- **En `filter.js`.** No es su responsabilidad (filtra, no transforma).
+- **En `markdown.js`.** Markdown no tiene `metadata` del mensaje (solo recibe `text`, `role`, `timestamp`). Sin metadata no puede resolver citas (solo strip). Y hacer que markdown decida cómo limpiar GenUI = acoplar el renderer al proveedor.
+- **En `utils` / `utilities`.** El sanitizer es específico del proveedor (ChatGPT), no una utilidad genérica.
+- **En `core/sanitizers/chatgptContent.js` (elegido).** Módulo dedicado, SRP, testeable, invocado por el normalizer (que es quien tiene la metadata). Carpeta `sanitizers/` preparada para futuros proveedores (Joi, Gemini, Claude, DeepSeek) — cada uno con su sanitizador cuando corresponda.
+
+#### Consecuencia
+
+- Se crea la carpeta `src/core/sanitizers/` con `chatgptContent.js` (el sanitizador ChatGPT).
+- El normalizer importa y llama a `sanitizeChatGptContent(rawText, metadata)`. El sanitizer **no conoce** al normalizer (la dependencia es unidireccional).
+- El sanitizer expone dos funciones: `sanitizeChatGptContent(text, metadata)` (resuelve JSX/PUA/DIL a Markdown) y `extractSourcesFromMetadata(metadata)` (fuentes únicas — dead field por ahora).
+- Arquitectura: cuando un nuevo proveedor llegue (Joi, Gemini, etc.), tendrá su propio `sanitizers/<provider>Content.js`. El contrato `Message[]` es el mismo — la "caja negra" (`runPipeline`) sigue siendo caja, el sanitizer es detalle interno del Adapter. La suite per-provider (parser, filter, normalizer, sorter, sanitizers) ya se conversó como arquitectura correcta.
+- La estructura `src/core/` agrega una nueva carpeta: `sanitizers/`. Análogo a `sources/`, `renderers/`, `outputs/`.
+- `markdown.js` **no** se vuelve provider-específico. Consume `text` (ya sanitizado) y `attachments`. Los placeholders de attachments (`*[Imagen adjunta]*`) son provider-agnostic (el `normalizer` ya extrajo los attachments del formato original).
+- Deuda arquitectónica aceptada: `normalizer.js` ahora importa un sanitizer ChatGPT-específico. Cuando Joi llegue, se refactoriza a "dispatcher de sanitizers por provider" o suite per-provider (decisión de ese momento).
+
+#### Estado
+
+Aceptada.
+
+---

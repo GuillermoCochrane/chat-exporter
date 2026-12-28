@@ -14,6 +14,7 @@
   - [v1.3.1 — Sistema multi‑idioma y preparación para publicación](#v131--sistema-multiidioma-y-preparación-para-publicación)
   - [v1.5.0 — Captura SSE y UX avanzada](#v150--captura-sse-y-ux-avanzada)
   - [v1.5.1 — Deduplicación en el parser](#v151--deduplicación-en-el-parser)
+  - [v1.5.2 — Adaptación a salida GenUI de ChatGPT](#v152--adaptación-a-salida-genui-de-chatgpt)
 - [Descubrimientos](#descubrimientos)
   - [Desarrollo](#desarrollo)
   - [Pre Release](#pre-release)
@@ -1409,6 +1410,40 @@ Confirmar si el bug de duplicación en `Renderizar_archivo_EJS_modificado_chatgp
 
 El bug viejo no era cambio de contrato: era página duplicada + falta de dedup. La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados y deja al resto del pipeline asumiendo ids únicos. El contrato `Message[]` queda reforzado.
 
+---
+
+### v1.5.2 — Adaptación a salida GenUI de ChatGPT
+
+### E-060
+
+#### Objetivo
+
+Confirmar que el pipeline puede procesar la nueva salida de ChatGPT (GenUI, tool calls, citas, DIL) sin romper el modelo interno.
+
+#### Resultado
+
+✔ Confirmado.
+
+#### Observaciones
+
+- El JSON de la conversación tiene 4 páginas raíz: `Page[0]` y `Page[1]` son `/batch` (metadata sin `messages`), `Page[2]` tiene 43 mensajes (`?num_turns=10`, `has_previous_page: true`) y `Page[3]` tiene 13 mensajes (`?before=...`, `has_previous_page: false`). El parser procesa ambas páginas con `messages` (43 + 13 = 56 mensajes en total).
+- Roles: 5 `user`, 24 `assistant`, 13 `tool`, 1 `system` (en `Page[2]`). Content types: 32 `text`, 6 `thoughts`, 5 `reasoning_recap`, 0 `multimodal_text`.
+- Los `assistant` de tool calls tienen `parts: [""]` + `recipient: "web.run"` + `end_turn: false`. Sin filtrar, generan bloques `## Asistente` vacíos en el MD (11 bloques en este caso).
+- Los `assistant` finales contienen JSX literal: `<Cite refs={[...]}/>` (25 ocurrencias), `<Link>` (3), `<Entity>` (1), `<AsyncImage>` (3), `<AsyncImageGroup>` (1), contenedores de layout (`<box>`, `<grid>`, `<list>`, `<title>`, `<badge>`, `<caption>`, `<row>`, `<icon>`, `<divider>`, `<text>`), directivas `{#each}`/`{@body}`, plantillas `{i+1}`, y escapes de Markdown (`\.`, `\:`, `\+`, `\-`, `\(`, `\)`).
+- La resolución de las citas/Entity/AsyncImage requiere `metadata.genui_components` (componentes `cite`/`link`/`entity`/`async_image`/`async_image_group` con `safe_urls` y `entities`), `metadata.search_result_groups` (resultados con URL/título/attribution) y `metadata.model_dil_v2.appData.opGenui.componentResults` (datos resueltos). Sin metadata, solo se puede hacer strip — pérdida de información.
+- `metadata.model_dil_v2.fallbackMarkdown` **no es fuente limpia**: elimina los tags JSX pero conserva 10–26 caracteres PUA (`\uE200-\uE202`) por mensaje + escapes de Markdown.
+- Los `system` con `is_visually_hidden_from_conversation: true` deben filtrarse (por `isHidden` o por rol). Los `thoughts` y `reasoning_recap` se filtran por `content_type`.
+- El parser debe exponer `recipient` + `isHidden` (además de los campos actuales) para que el filter pueda discriminar sin acoplarse a la metadata.
+- El filter ahora acepta `multimodal_text` (preparación para sub-sprint de imágenes), filtra `isHidden: true`, `recipient !== "all"`, y `parts` sin contenido útil (`parts: [""]`).
+- El normalizer extrae `attachments` (objetos de `parts`, ej. `image_asset_pointer`) y `sources` (fuentes únicas de metadata). Invoca el sanitizador `chatgptContent.js` que resuelve GenUI a Markdown estándar.
+- El sanitizador `chatgptContent.js` vive en `core/sanitizers/` (módulo nuevo). Implementa: Entity, AsyncImageGroup, Cite, Link, WritingBlock, directivas DIL (`{#each}`/`{@body}`), caracteres PUA, wrappers JSX, y cursores compartidos entre segmentos (para que code blocks no reinicien el cursor de AsyncImage).
+- El markdown renderiza `text` (ya sanitizado) + `attachments` (placeholders `*[Imagen adjunta]*` / `*[Archivo adjunto]*`). Retrocompatible: `attachments` es `undefined`/`[]` → output idéntico al anterior.
+- Output tras el fix: 0 JSX crudo (`grep` de `<Cite|<Link|<Entity|<AsyncImage|<box|<text` = 0), citas como links `[label](url)`, Entity Revolut resuelto `[Revolut](https://revolut.com/)`, AsyncImage resuelto, 11 bloques vacíos eliminados. Prosa coincide palabra por palabra con el manual (que es el "golden" de la transcripción).
+
+#### Conclusión
+
+El fix cruza 4 módulos core + 1 sanitizer nuevo. El sanitizer `chatgptContent.js` (invocado por el normalizer) resuelve el JSX y marcadores del formato GenUI. Los campos `recipient`/`isHidden` en `Message[]` (parser) permiten filtrar tool calls/vacíos sin acoplar el filter a la metadata. El contrato `Message[]` se extiende con `attachments` y `sources` — retrocompatible. La arquitectura del pipeline se mantiene: los cambios viven dentro del Adapter + procesamiento, sin tocar Renderers/Outputs/Interfaces. La "caja negra" (`runPipeline`) sigue siendo caja: el sanitizer es detalle interno del Adapter, el contrato `Message[]` no cambió de forma incompatible.
+
 ## Descubrimientos
 
 ### Desarrollo
@@ -1473,6 +1508,7 @@ El bug viejo no era cambio de contrato: era página duplicada + falta de dedup. 
 - Sanitizar nombres de archivo con `_` mejora la legibilidad y evita caracteres inválidos.
 - Separar la obtención del proveedor en un servicio encapsula la lógica de mensajería.
 - La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados; el resto del pipeline puede asumir ids únicos.
+- El contenido GenUI de ChatGPT (citas, Entity, AsyncImage, WritingBlock, directivas DIL) se resuelve a Markdown en un sanitizador invocado por el normalizer, usando `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. `Message[]` gana `attachments` y `sources` (retrocompatible).
 
 ### Pre Release
 

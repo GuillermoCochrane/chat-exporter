@@ -20,6 +20,7 @@
     - [parser.js](#parserjs)
     - [filter.js](#filterjs)
     - [normalizer.js](#normalizerjs)
+    - [sanitizers/](#sanitizers)
     - [formatter.js](#formatterjs)
     - [renderers/](#renderers)
     - [outputs/](#outputs)
@@ -84,6 +85,8 @@ La arquitectura busca que el núcleo del motor permanezca completamente independ
 │   │   │   ├── jsonFile.js
 │   │   │   ├── jsonFile.stub.js
 │   │   │   └── extensionSource.js
+│   │   ├── sanitizers/
+│   │   │   └── chatgptContent.js
 │   │   ├── renderers/
 │   │   │   └── .gitkeep
 │   │   └── outputs/
@@ -293,6 +296,7 @@ Markdown ✔
 JsonFileSource ✔
 Writer ✔
 Inspector ✔
+ChatGptContent ✔
 ```
 
 Además de la suite automatizada, el proyecto incorpora validaciones manuales para inspección, modos especiales y preparación de releases.
@@ -393,11 +397,14 @@ Cuenta con pruebas automatizadas independientes.
 
 El parser garantiza que la lista de mensajes resultante no contenga `id` duplicados. Si una misma conversación llega con páginas repetidas o con mensajes solapados entre páginas, el parser conserva la primera ocurrencia de cada `id` y descarta las siguientes. Los mensajes sin `id` se conservan tal cual, sin deduplicar.
 
+El parser también expone `recipient` (destinatario del mensaje, útil para detectar tool calls dirigidos a `web.run`) e `isHidden` (si el mensaje está marcado como `is_visually_hidden_from_conversation`). Estos campos viajan en `Message[]` y permiten al filter discriminar mensajes de tool calls y system ocultos sin acoplarse a la metadata original.
+
 ### filter.js
 
 Filtra los mensajes conversacionales.
 
-- Conserva únicamente mensajes con rol `user` o `assistant` y contenido de tipo `text`.
+- Conserva únicamente mensajes visibles con rol `user` o `assistant`, `content_type` en `text` o `multimodal_text`, y contenido utilizable (al menos una parte con texto no vacío o un objeto adjunto).
+- Descarta mensajes con `isHidden: true`, con `recipient` distinto de `all` (por ejemplo, tool calls dirigidos a `web.run`), y con `parts` sin contenido útil (como `parts: [""]`).
 - Opcionalmente, puede filtrar por un rol específico (`user`, `assistant`) mediante el parámetro `targetRole`.
 - Descarta mensajes de sistema, contextos internos y cualquier contenido que no sea texto.
 
@@ -407,9 +414,24 @@ Cuenta con pruebas automatizadas independientes.
 
 Transforma los mensajes filtrados al modelo interno del proyecto.
 
+- Extrae el texto de `parts` (solo las partes string).
+- Invoca el sanitizador del proveedor (`sanitizers/chatgptContent.js`) para resolver el contenido GenUI a Markdown estándar.
+- Extrae `attachments` (adjuntos objeto de `parts`, como `image_asset_pointer`).
+- Extrae `sources` (fuentes únicas referenciadas en la metadata).
+
 Elimina la dependencia del formato original de ChatGPT.
 
 Cuenta con pruebas automatizadas independientes.
+
+### sanitizers/
+
+Contiene sanitizadores específicos del proveedor. Cada sanitizador transforma el contenido crudo del proveedor (JSX, marcadores privados, directivas DIL, etc.) en Markdown estándar.
+
+Actualmente el proyecto implementa:
+
+- `chatgptContent.js`: sanitiza el contenido GenUI de ChatGPT (citas `<Cite>`, `<Link>`, `<Entity>`, `<AsyncImage>`, `<AsyncImageGroup>`, `WritingBlock`, directivas `{#each}`/`{@body}`, caracteres PUA) a Markdown, resolviendo las URLs desde `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. Preserva bloques de código intactos.
+
+El sanitizador es invocado por el `normalizer` como parte de la producción del modelo interno. Es responsabilidad del Adapter (no del Core genérico): cuando el formato del proveedor cambia, es el Adapter y su sanitizador los que se adaptan — el resto del pipeline permanece inalterado.
 
 ### formatter.js
 
@@ -433,7 +455,9 @@ Contendrá los distintos renderizadores soportados por el proyecto.
 
 Actualmente se encuentra preparado mediante `.gitkeep`.
 
-El primer renderer previsto es Markdown.
+En este momento el proyecto implementa un renderer Markdown.
+
+El renderer Markdown renderiza el `text` de cada mensaje (que ya viene sanitizado por el `normalizer`) y, si el mensaje tiene `attachments`, agrega placeholders en Markdown (`*[Imagen adjunta]*`, `*[Archivo adjunto]*`). Los attachments son adjuntos extraídos del formato original del proveedor (por ejemplo, `image_asset_pointer` en mensajes `multimodal_text`).
 
 ### outputs/
 

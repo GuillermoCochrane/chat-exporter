@@ -22,6 +22,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 - [x] Inspector
 - [x] Parser adaptado a conversaciones paginadas
 - [x] Deduplicación por id en parser
+- [x] Soporte de salida GenUI de ChatGPT (citas, Entity, AsyncImage, WritingBlock, DIL)
 - [x] Sorter con failsafe por `parent_id`
 - [x] Filter
 - [x] Filtro por rol (user/assistant/all)
@@ -60,6 +61,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 - [x] JsonFileSource
 - [x] Writer
 - [x] Inspector
+- [x] ChatGptContent
 
 #### Manual
 

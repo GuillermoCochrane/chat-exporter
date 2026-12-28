@@ -130,11 +130,22 @@ A partir de este punto, el resto del sistema deja de depender del proveedor orig
 
 El Adapter garantiza que `Message[]` no contenga `id` duplicados. Si una misma conversación llega con páginas repetidas o con mensajes solapados entre páginas, el Adapter conserva la primera ocurrencia de cada `id` y descarta las siguientes. Los mensajes sin `id` se conservan tal cual, sin deduplicar.
 
+El Adapter ChatGPT también resuelve el contenido GenUI de ChatGPT (citas, `Entity`, `AsyncImage`, `AsyncImageGroup`, bloques de código con `WritingBlock`, directivas DIL, etc.) a Markdown estándar. Esta responsabilidad se implementa mediante un sanitizador que consume `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`, y se invoca desde el normalizer. El resultado es texto plano con enlaces, imágenes y citas resueltas — sin JSX ni marcadores del formato original.
+
 ---
 
 ## Modelo interno
 
 El modelo interno utilizado por el proyecto es una colección de objetos `Message[]`.
+
+Cada `Message` normalizado contiene:
+
+- `id`, `parent`, `children` — estructura del árbol de conversación.
+- `role` — `user` o `assistant`.
+- `text` — contenido textual ya sanitizado (Markdown estándar, sin JSX ni marcadores del proveedor).
+- `timestamp` — fecha de creación en segundos Unix.
+- `attachments` — adjuntos extraídos de `parts` (por ejemplo, `image_asset_pointer` en mensajes `multimodal_text`).
+- `sources` — fuentes únicas referenciadas en la metadata del mensaje (URLs, títulos, labels).
 
 Este modelo constituye el contrato compartido entre el Core y todas las implementaciones futuras.
 
@@ -177,6 +188,8 @@ flowchart TD
     E --> F[Filter]
     F --> G[Normalizer]
 ```
+
+El Normalizer es el módulo que invoca el sanitizador específico del proveedor. Cuando un proveedor cambia su formato, es el sanitizador (y el Adapter que lo alimenta) el que se adapta — no el pipeline en su conjunto.
 
 Cada módulo posee una única responsabilidad y trabaja exclusivamente sobre el contrato recibido.
 
@@ -260,6 +273,8 @@ La incorporación de nuevas funcionalidades normalmente ocurre en alguno de esto
 - nuevos Conversation Adapters;
 - nuevos Renderers;
 - nuevos Outputs.
+
+Cuando un proveedor cambia la forma de entregar los datos (por ejemplo, ChatGPT pasó de `mapping` a paginación, y luego agregó GenUI, tool calls y citas), el Adapter y su sanitizador correspondiente se adaptan. El resto del pipeline permanece inalterado, siempre que el modelo interno `Message[]` no cambie su contrato.
 
 El Core intenta permanecer estable.
 
