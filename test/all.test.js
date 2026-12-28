@@ -9,6 +9,7 @@ import "./markdown.test.js";
 import "./markdown-compact.test.js";
 import "./jsonFileSource.test.js";
 import "./writer.test.js";
+import "./chatgptContent.test.js";
 
 console.log("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 console.log("✔ Todas las pruebas finalizaron correctamente.");

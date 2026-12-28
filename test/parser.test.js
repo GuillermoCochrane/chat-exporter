@@ -15,12 +15,12 @@ const tests = [
         messages.length === this.expectedCount,
 
         // roles en el orden original de páginas
-        messages[0].role === "user",      // user-1
+        messages[0].role === "user", // user-1
         messages[1].role === "assistant", // assistant-1
-        messages[2].role === "system",    // system-1
-        messages[3].role === "user",      // user-2
+        messages[2].role === "system", // system-1
+        messages[3].role === "user", // user-2
         messages[4].role === "assistant", // assistant-2
-        messages[5].role === "tool",      // tool-1
+        messages[5].role === "tool", // tool-1
 
         // ids
         messages[0].id === "user-1",
@@ -126,9 +126,109 @@ console.log("\n✔ parser.test.js OK");
     }
   }
 
-  console.log(`\n${dedupPassed}/${dedupTests.length} tests de dedup superados.`);
+  console.log(
+    `\n${dedupPassed}/${dedupTests.length} tests de dedup superados.`,
+  );
 
   if (dedupPassed !== dedupTests.length) process.exit(1);
 
   console.log("\n✔ parser.test.js (dedup) OK");
+
+  // ------------------------------------------------------------------
+  // Caso adicional: recipient e isHidden en Message[]
+  // ------------------------------------------------------------------
+  {
+    const conversation = [
+      {
+        data: {
+          messages: [
+            {
+              id: "u1",
+              author: { role: "user" },
+              content: { content_type: "text", parts: ["Hola"] },
+            },
+            {
+              id: "a1",
+              author: { role: "assistant" },
+              recipient: "web.run",
+              content: { content_type: "text", parts: [""] },
+            },
+            {
+              id: "a2",
+              author: { role: "assistant" },
+              content: { content_type: "text", parts: ["Texto real"] },
+              metadata: { is_visually_hidden_from_conversation: true },
+            },
+            {
+              id: "s1",
+              author: { role: "system" },
+              content: { content_type: "text", parts: [""] },
+              metadata: { is_visually_hidden_from_conversation: true },
+            },
+          ],
+        },
+      },
+    ];
+
+    const messages = extractMessages(conversation);
+
+    const newFieldTests = [
+      {
+        name: "recipient se preserva del mensaje original",
+        run: () => messages[1].recipient === "web.run",
+      },
+      {
+        name: "recipient es null si el mensaje no lo trae",
+        run: () => messages[0].recipient === null,
+      },
+      {
+        name: "isHidden es true si is_visually_hidden_from_conversation === true",
+        run: () =>
+          messages[2].isHidden === true && messages[3].isHidden === true,
+      },
+      {
+        name: "isHidden es false si no está marcado",
+        run: () =>
+          messages[0].isHidden === false && messages[1].isHidden === false,
+      },
+      {
+        name: "isHidden es false si metadata no existe",
+        run: () => {
+          const noMeta = extractMessages([
+            {
+              data: {
+                messages: [
+                  {
+                    id: "x",
+                    author: { role: "user" },
+                    content: { content_type: "text", parts: ["a"] },
+                  },
+                ],
+              },
+            },
+          ]);
+          return noMeta[0].isHidden === false;
+        },
+      },
+    ];
+
+    let newFieldPassed = 0;
+
+    for (const t of newFieldTests) {
+      if (t.run()) {
+        console.log(`✔ ${t.name}`);
+        newFieldPassed++;
+      } else {
+        console.log(`✖ ${t.name}`);
+      }
+    }
+
+    console.log(
+      `\n${newFieldPassed}/${newFieldTests.length} tests de recipient/isHidden superados.`,
+    );
+
+    if (newFieldPassed !== newFieldTests.length) process.exit(1);
+
+    console.log("\n✔ parser.test.js (recipient/isHidden) OK");
+  }
 }

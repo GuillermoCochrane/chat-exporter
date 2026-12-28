@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+
+import { sanitizeChatGptContent } from "../src/core/sanitizers/chatgptContent.js";
+
+// 1. GenUI básico: botones, títulos, divisores, badges e íconos
+const buttonText = `<box border><title size="lg">Acceso</title><divider/><button block onClick={() => GenUI.openUrl("https://ejemplo.test/acceso")}>Abrir portal <icon name="external-link"/></button><badge color="success">OK</badge></box>`;
+const cleanedButton = sanitizeChatGptContent(buttonText);
+
+assert.match(cleanedButton, /### Acceso/);
+assert.match(cleanedButton, /---/);
+assert.match(cleanedButton, /\[Abrir portal\]\(https:\/\/ejemplo\.test\/acceso\)/);
+assert.match(cleanedButton, /`OK`/);
+assert.doesNotMatch(cleanedButton, /<box|<button|<icon|<title|<divider|<badge/);
+
+// 2. AsyncImage y Cite resueltos desde metadata.genui_components
+const richText = `<AsyncImage query="Logo nube" aspectRatio="1:1"/>\nTexto con cita. <Cite refs={["turn1search0"]}/> <MemoryCite /> <FileCite ref_id="f1"/>`;
+const richMetadata = {
+  genui_components: [
+    {
+      type: "async_image",
+      safe_urls: [{ url: "https://images.openai.com/static-rsc-4/demo?purpose=inline" }],
+    },
+    {
+      type: "cite",
+      entities: [{ ref: "turn1search0" }],
+      safe_urls: [{ url: "https://www.unc.edu.ar/demo" }],
+    },
+  ],
+  search_result_groups: [
+    {
+      domain: "unc.edu.ar",
+      entries: [{ url: "https://www.unc.edu.ar/demo", attribution: "unc.edu.ar", title: "Demo UNC" }],
+    },
+  ],
+};
+
+const cleanedRich = sanitizeChatGptContent(richText, richMetadata);
+assert.match(cleanedRich, /!\[Logo nube\]\(https:\/\/images\.openai\.com\/static-rsc-4\/demo\?purpose=inline\)/);
+assert.match(cleanedRich, /\(\[unc\.edu\.ar\]\(https:\/\/www\.unc\.edu\.ar\/demo\)\)/);
+assert.doesNotMatch(cleanedRich, /<AsyncImage|<Cite|<MemoryCite|<FileCite/);
+
+// 3. WritingBlock de correo
+const emailBlock = `<WritingBlock id="1" variant="email" recipient="a@test.com" cc="b@test.com" subject="Hola">Cuerpo del mail</WritingBlock>`;
+const cleanedEmail = sanitizeChatGptContent(emailBlock);
+assert.match(cleanedEmail, /\*\*Para:\*\* a@test\.com/);
+assert.match(cleanedEmail, /\*\*CC:\*\* b@test\.com/);
+assert.match(cleanedEmail, /\*\*Asunto:\*\* Hola/);
+assert.match(cleanedEmail, /Cuerpo del mail/);
+
+// 4. Directivas DIL {#each} y preservación de bloques de código
+const dilAndCode = `{#each ["JS","Node"] as tag}<badge>{tag}</badge>{/each}\n\n\`\`\`jsx\n<box><button>Literal</button></box>\n\`\`\`\n\nCita vieja \ue200cite\ue202turn0search1\ue201.`;
+const cleanedDilAndCode = sanitizeChatGptContent(dilAndCode);
+assert.match(cleanedDilAndCode, /`JS`\n`Node`/);
+assert.match(cleanedDilAndCode, /<box><button>Literal<\/button><\/box>/);
+assert.doesNotMatch(cleanedDilAndCode, /\ue200/);
+
+// ============================================================
+// FIX 1: <Entity>
+// ============================================================
+
+// 5. Entity con URL resuelta desde metadata
+const entityText = `Ver <Entity value="Revolut" category="company"/> en la nota.`;
+const entityMetadata = {
+  genui_components: [
+    {
+      type: "entity",
+      safe_urls: [{ url: "https://revolut.com/" }],
+      entities: [{ entity_type: "company", ref: "turn1entity0" }],
+    },
+  ],
+};
+const cleanedEntity = sanitizeChatGptContent(entityText, entityMetadata);
+assert.match(cleanedEntity, /\[Revolut\]\(https:\/\/revolut\.com\/\)/);
+assert.doesNotMatch(cleanedEntity, /<Entity/);
+
+// 6. Entity sin URL en metadata → fallback a label plano
+const entityNoUrl = `Ver <Entity value="Revolut" category="company"/> en la nota.`;
+const cleanedEntityNoUrl = sanitizeChatGptContent(entityNoUrl, { genui_components: [] });
+assert.match(cleanedEntityNoUrl, /Ver Revolut en la nota\./);
+assert.doesNotMatch(cleanedEntityNoUrl, /<Entity/);
+assert.doesNotMatch(cleanedEntityNoUrl, /\[Revolut\]/);
+
+// 7. Múltiples Entity en el mismo mensaje → cada uno con su URL en orden
+const multiEntity = `<Entity value="Uno" category="x"/> y <Entity value="Dos" category="x"/>`;
+const multiEntityMetadata = {
+  genui_components: [
+    { type: "entity", safe_urls: [{ url: "https://uno.test/" }], entities: [] },
+    { type: "entity", safe_urls: [{ url: "https://dos.test/" }], entities: [] },
+  ],
+};
+const cleanedMultiEntity = sanitizeChatGptContent(multiEntity, multiEntityMetadata);
+assert.match(cleanedMultiEntity, /\[Uno\]\(https:\/\/uno\.test\/\)/);
+assert.match(cleanedMultiEntity, /\[Dos\]\(https:\/\/dos\.test\/\)/);
+assert.doesNotMatch(cleanedMultiEntity, /<Entity/);
+
+// ============================================================
+// FIX 2: <AsyncImageGroup>
+// ============================================================
+
+// 8. AsyncImageGroup se renderiza como hasta 3 imágenes
+const groupText = `Galería: <AsyncImageGroup query={["auto","moto","camion"]} aspectRatio="5:4" layout="bento"/>`;
+const groupMetadata = {
+  genui_components: [
+    {
+      type: "async_image_group",
+      safe_urls: [
+        { url: "https://images.openai.com/1" },
+        { url: "https://images.openai.com/2" },
+        { url: "https://images.openai.com/3" },
+        { url: "https://images.openai.com/4" },
+        { url: "https://images.openai.com/5" },
+      ],
+    },
+  ],
+};
+const cleanedGroup = sanitizeChatGptContent(groupText, groupMetadata);
+assert.match(cleanedGroup, /!\[Imagen 1\]\(https:\/\/images\.openai\.com\/1\)/);
+assert.match(cleanedGroup, /!\[Imagen 2\]\(https:\/\/images\.openai\.com\/2\)/);
+assert.match(cleanedGroup, /!\[Imagen 3\]\(https:\/\/images\.openai\.com\/3\)/);
+assert.doesNotMatch(cleanedGroup, /images\.openai\.com\/4/);
+assert.doesNotMatch(cleanedGroup, /<AsyncImageGroup/);
+
+// 9. AsyncImageGroup sin URLs en metadata → fallback
+const groupEmpty = `Galería: <AsyncImageGroup query={["a"]}/>`;
+const cleanedGroupEmpty = sanitizeChatGptContent(groupEmpty, { genui_components: [] });
+assert.match(cleanedGroupEmpty, /\*\[Galería de imágenes\]\*/);
+assert.doesNotMatch(cleanedGroupEmpty, /<AsyncImageGroup/);
+
+// ============================================================
+// FIX 3: cursores de AsyncImage persisten entre segmentos
+// ============================================================
+
+// 10. AsyncImage en segmentos distintos (divididos por code blocks) no colisionan
+const segmentedText = `Antes \`\`\`code\`\`\` <AsyncImage query="A"/> medio \`\`\`more\`\`\` <AsyncImage query="B"/>`;
+const segmentedMetadata = {
+  genui_components: [
+    { type: "async_image", safe_urls: [{ url: "https://images.openai.com/A" }] },
+    { type: "async_image", safe_urls: [{ url: "https://images.openai.com/B" }] },
+  ],
+};
+const cleanedSegmented = sanitizeChatGptContent(segmentedText, segmentedMetadata);
+assert.match(cleanedSegmented, /!\[A\]\(https:\/\/images\.openai\.com\/A\)/);
+assert.match(cleanedSegmented, /!\[B\]\(https:\/\/images\.openai\.com\/B\)/);
+
+// ============================================================
+// Regresión: sin JSX crudo en output final con casos combinados
+// ============================================================
+
+// 11. Mensaje mixto con todos los tipos de marcadores
+const mixedText = `Intro <Entity value="X"/> y <Cite refs={["turn1search0"]}/>. <AsyncImageGroup query={["a"]}/> y <AsyncImage query="Y"/>.`;
+const mixedMetadata = {
+  genui_components: [
+    { type: "entity", safe_urls: [{ url: "https://x.test/" }], entities: [] },
+    { type: "cite", entities: [{ ref: "turn1search0" }], safe_urls: [{ url: "https://cite.test/" }] },
+    { type: "async_image_group", safe_urls: [{ url: "https://images.openai.com/g1" }] },
+    { type: "async_image", safe_urls: [{ url: "https://images.openai.com/solo" }] },
+  ],
+  search_result_groups: [
+    { domain: "cite.test", entries: [{ url: "https://cite.test/", attribution: "cite.test" }] },
+  ],
+};
+const cleanedMixed = sanitizeChatGptContent(mixedText, mixedMetadata);
+assert.doesNotMatch(cleanedMixed, /<Entity|<Cite|<AsyncImage/);
+assert.match(cleanedMixed, /\[X\]\(https:\/\/x\.test\/\)/);
+assert.match(cleanedMixed, /\[cite\.test\]\(https:\/\/cite\.test\/\)/);
+assert.match(cleanedMixed, /!\[Imagen 1\]\(https:\/\/images\.openai\.com\/g1\)/);
+assert.match(cleanedMixed, /!\[Y\]\(https:\/\/images\.openai\.com\/solo\)/);
+
+console.log("✔ chatgptContent.test.js OK");
