@@ -166,4 +166,117 @@ assert.match(cleanedMixed, /\[cite\.test\]\(https:\/\/cite\.test\/\)/);
 assert.match(cleanedMixed, /!\[Imagen 1\]\(https:\/\/images\.openai\.com\/g1\)/);
 assert.match(cleanedMixed, /!\[Y\]\(https:\/\/images\.openai\.com\/solo\)/);
 
+// ============================================================
+// FIX: Cite view y Link desde search_result_groups y componentResults
+// ============================================================
+
+// 12. Cite con ref_id "view" (turnXXXviewY) resuelto desde search_result_groups
+{
+  const citeViewText = `Texto con cita. <Cite refs={["turn270385view0"]}/>`;
+  const citeViewMetadata = {
+    search_result_groups: [
+      {
+        domain: "community.openai.com",
+        entries: [
+          {
+            url: "https://community.openai.com/t/why-is-chatgpt-showing-chat-memory-full/1403842",
+            attribution: "community.openai.com",
+            title: "Hilo",
+            ref_id: { turn_index: 270385, ref_type: "view", ref_index: 0 },
+          },
+        ],
+      },
+    ],
+  };
+  const cleaned = sanitizeChatGptContent(citeViewText, citeViewMetadata);
+  assert.match(
+    cleaned,
+    /\[community\.openai\.com\]\(https:\/\/community\.openai\.com\/t\/why-is-chatgpt-showing-chat-memory-full\/1403842\)/,
+  );
+  assert.doesNotMatch(cleaned, /<Cite/);
+}
+
+// 13. Link con ref_id "view" resuelto desde search_result_groups
+{
+  const linkViewText = `Ver <Link ref="turn270385view0" title="Hilo original"/> acá.`;
+  const linkViewMetadata = {
+    search_result_groups: [
+      {
+        domain: "community.openai.com",
+        entries: [
+          {
+            url: "https://community.openai.com/t/why-is-chatgpt-showing-chat-memory-full/1403842",
+            attribution: "community.openai.com",
+            ref_id: { turn_index: 270385, ref_type: "view", ref_index: 0 },
+          },
+        ],
+      },
+    ],
+  };
+  const cleaned = sanitizeChatGptContent(linkViewText, linkViewMetadata);
+  assert.match(
+    cleaned,
+    /\[Hilo original\]\(https:\/\/community\.openai\.com\/t\/why-is-chatgpt-showing-chat-memory-full\/1403842\)/,
+  );
+  assert.doesNotMatch(cleaned, /<Link/);
+}
+
+// 14. Cite desde componentResults (cuando search_result_groups no lo tiene)
+{
+  const citeCrText = `Cita. <Cite refs={["turn999search1"]}/>`;
+  const citeCrMetadata = {
+    model_dil_v2: {
+      appData: {
+        opGenui: {
+          componentResults: {
+            "res-1": {
+              componentName: "Cite",
+              state: {
+                items: [
+                  { ref_id: "turn999search1", url: "https://example.com/fuente" },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  const cleaned = sanitizeChatGptContent(citeCrText, citeCrMetadata);
+  assert.match(cleaned, /\[example\.com\]\(https:\/\/example\.com\/fuente\)/);
+}
+
+// 15. Link desde componentResults
+{
+  const linkCrText = `Ver <Link ref="turn999view0" title="Fuente"/> acá.`;
+  const linkCrMetadata = {
+    model_dil_v2: {
+      appData: {
+        opGenui: {
+          componentResults: {
+            "res-2": {
+              componentName: "Link",
+              state: {
+                refid: "turn999view0",
+                url: "https://example.com/link",
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  const cleaned = sanitizeChatGptContent(linkCrText, linkCrMetadata);
+  assert.match(cleaned, /\[Fuente\]\(https:\/\/example\.com\/link\)/);
+}
+
+// 16. Regresión: Cite view sin URL en ningún lado → fallback sin crashear
+{
+  const citeNoUrlText = `Cita sin URL. <Cite refs={["turn000view0"]}/>`;
+  const cleaned = sanitizeChatGptContent(citeNoUrlText, {});
+  assert.doesNotMatch(cleaned, /<Cite/);
+  // No debe contener URL ni crashear
+  assert.match(cleaned, /Cita sin URL\./);
+}
+
 console.log("✔ chatgptContent.test.js OK");
