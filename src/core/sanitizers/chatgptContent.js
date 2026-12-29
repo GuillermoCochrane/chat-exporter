@@ -110,8 +110,93 @@ function indexGenUiComponents(metadata = {}) {
   return { citeUrlsByRef, linkUrlsByRef, asyncImageUrls, entityUrlsList, asyncImageGroupUrlsList };
 }
 
+// Normaliza ref_id a string con formato "turn{turn_index}{ref_type}{ref_index}"
+// (consistente con las refs del JSX: turn270385view0, turn825693search6, etc.).
+function normalizeRefId(refId) {
+  if (typeof refId === "string") return refId;
+  if (refId && typeof refId === "object") {
+    const { turn_index, ref_type, ref_index } = refId;
+    if (turn_index != null && ref_type != null && ref_index != null) {
+      return `turn${turn_index}${ref_type}${ref_index}`;
+    }
+  }
+  return null;
+}
+
+// Indexa refs desde search_result_groups (ref_id objeto -> URL).
+function indexSearchResultRefs(metadata = {}) {
+  const searchUrlsByRef = new Map();
+  for (const group of metadata.search_result_groups ?? []) {
+    for (const entry of group.entries ?? []) {
+      const refId = normalizeRefId(entry?.ref_id);
+      if (refId && entry?.url && !searchUrlsByRef.has(refId)) {
+        searchUrlsByRef.set(refId, entry.url);
+      }
+    }
+  }
+  return searchUrlsByRef;
+}
+
+// Indexa refs desde model_dil_v2.componentResults (Cite.items[].ref_id y Link.state.refid).
+function indexComponentResultsRefs(metadata = {}) {
+  const citeRefs = new Map();
+  const linkRefs = new Map();
+  const results = metadata.model_dil_v2?.appData?.opGenui?.componentResults ?? {};
+
+  for (const result of Object.values(results)) {
+    if (result?.componentName === "Cite") {
+      for (const item of result.state?.items ?? []) {
+        if (item?.ref_id && item?.url) citeRefs.set(item.ref_id, item.url);
+      }
+    } else if (result?.componentName === "Link") {
+      const refId = result.state?.refid;
+      const url = result.state?.url;
+      if (refId && url) linkRefs.set(refId, url);
+    }
+  }
+
+  return { citeRefs, linkRefs };
+}
+
 function buildReferenceIndex(metadata = {}) {
-  return { ...indexSearchResults(metadata), ...indexGenUiComponents(metadata) };
+  const { urlInfo } = indexSearchResults(metadata);
+
+  const citeUrlsByRef = new Map();
+  const linkUrlsByRef = new Map();
+
+  // Fuente 1: search_result_groups (URLs sin UTM, mapeo explícito).
+  const searchUrlsByRef = indexSearchResultRefs(metadata);
+  for (const [refId, url] of searchUrlsByRef) {
+    if (!citeUrlsByRef.has(refId)) citeUrlsByRef.set(refId, [url]);
+    if (!linkUrlsByRef.has(refId)) linkUrlsByRef.set(refId, url);
+  }
+
+  // Fuente 2: componentResults (URLs con UTM, mapeo explícito ref_id → URL).
+  const { citeRefs, linkRefs } = indexComponentResultsRefs(metadata);
+  for (const [refId, url] of citeRefs) {
+    if (!citeUrlsByRef.has(refId)) citeUrlsByRef.set(refId, [url]);
+  }
+  for (const [refId, url] of linkRefs) {
+    if (!linkUrlsByRef.has(refId)) linkUrlsByRef.set(refId, url);
+  }
+
+  // Fuente 3: genui_components (fallback; safe_urls compartidos, menos fiable).
+  const genUi = indexGenUiComponents(metadata);
+  for (const [refId, urls] of genUi.citeUrlsByRef) {
+    if (!citeUrlsByRef.has(refId)) citeUrlsByRef.set(refId, urls);
+  }
+  for (const [refId, url] of genUi.linkUrlsByRef) {
+    if (!linkUrlsByRef.has(refId)) linkUrlsByRef.set(refId, url);
+  }
+
+  return {
+    urlInfo,
+    citeUrlsByRef,
+    linkUrlsByRef,
+    asyncImageUrls: genUi.asyncImageUrls,
+    entityUrlsList: genUi.entityUrlsList,
+    asyncImageGroupUrlsList: genUi.asyncImageGroupUrlsList,
+  };
 }
 
 // ============================================================
