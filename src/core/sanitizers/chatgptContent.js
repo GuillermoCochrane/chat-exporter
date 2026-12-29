@@ -66,13 +66,15 @@ function indexGenUiComponents(metadata = {}) {
   const linkUrlsByRef = new Map();
   const asyncImageUrls = [];
   const entityUrlsList = [];
-  const asyncImageGroupUrlsList = [];
+  const asyncImageGroups = [];
 
   const pickAsyncImageUrl = (urls) =>
     urls.find((u) => u.includes("images.openai.com") && u.includes("purpose=inline")) ??
     urls.find((u) => u.includes("images.openai.com")) ??
     urls[0] ??
     null;
+
+  const componentResults = metadata.model_dil_v2?.appData?.opGenui?.componentResults ?? {};
 
   for (const component of metadata.genui_components ?? []) {
     const urls = (component.safe_urls ?? []).map((item) => item?.url).filter(Boolean);
@@ -82,7 +84,18 @@ function indexGenUiComponents(metadata = {}) {
     }
 
     if (component.type === "async_image_group") {
-      asyncImageGroupUrlsList.push(urls);
+      const resId = component.component_resolution_id;
+      const entry = resId
+        ? Object.entries(componentResults).find(([k]) => k.startsWith(resId))
+        : null;
+      const images = entry?.[1]?.state?.images ?? [];
+
+      asyncImageGroups.push(
+        images.map((img) => ({
+          query: img.image_search_query ?? "",
+          url: img.thumbnail_url ?? img.content_url ?? img.url ?? null,
+        }))
+      );
     }
 
     if (component.type === "entity") {
@@ -107,7 +120,7 @@ function indexGenUiComponents(metadata = {}) {
     }
   }
 
-  return { citeUrlsByRef, linkUrlsByRef, asyncImageUrls, entityUrlsList, asyncImageGroupUrlsList };
+  return { citeUrlsByRef, linkUrlsByRef, asyncImageUrls, entityUrlsList, asyncImageGroups };
 }
 
 // Normaliza ref_id a string con formato "turn{turn_index}{ref_type}{ref_index}"
@@ -195,7 +208,7 @@ function buildReferenceIndex(metadata = {}) {
     linkUrlsByRef,
     asyncImageUrls: genUi.asyncImageUrls,
     entityUrlsList: genUi.entityUrlsList,
-    asyncImageGroupUrlsList: genUi.asyncImageGroupUrlsList,
+    asyncImageGroups: genUi.asyncImageGroups,
   };
 }
 
@@ -387,11 +400,12 @@ function transformAsyncImages(text, refs) {
 const ASYNC_IMAGE_GROUP_MAX = 3;
 function transformAsyncImageGroups(text, refs) {
   return text.replace(jsxTagRegex("AsyncImageGroup"), () => {
-    const urls = refs.asyncImageGroupUrlsList[refs.asyncImageGroupCursor++] ?? [];
-    if (urls.length === 0) return "*[Galería de imágenes]*";
-    return urls
+    const images = refs.asyncImageGroups?.[refs.asyncImageGroupCursor++] ?? [];
+    if (images.length === 0) return "*[Galería de imágenes]*";
+    return images
       .slice(0, ASYNC_IMAGE_GROUP_MAX)
-      .map((url, i) => `![Imagen ${i + 1}](${url})`)
+      .map(({ query, url }) => (url ? `![${query || "Imagen"}](${url})` : ""))
+      .filter(Boolean)
       .join("\n");
   });
 }
