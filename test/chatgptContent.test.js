@@ -339,4 +339,22 @@ assert.match(cleanedMixed, /!\[Y\]\(https:\/\/images\.openai\.com\/solo\)/);
   assert.equal(links[0], "https://example.com/a");
 }
 
+// 18. {#each Array(N)} se descarta (no evaluable, decorativo)
+{
+  const arrayText = `Intro {#each Array(6) as _,i}<box><text>{i+1}</text></box>{/each} fin.`;
+  const cleaned = sanitizeChatGptContent(arrayText);
+  assert.doesNotMatch(cleaned, /#each|Array\(6\)|{i\+1}|<\/?box|<text/);
+  assert.match(cleaned, /Intro/);
+  assert.match(cleaned, /fin\./);
+}
+
+// 19. Regresión: {#each [json]} sigue funcionando
+{
+  const jsonText = `{#each ["A","B"] as x}<badge>{x}</badge>{/each}`;
+  const cleaned = sanitizeChatGptContent(jsonText);
+  assert.match(cleaned, /`A`/);
+  assert.match(cleaned, /`B`/);
+  assert.doesNotMatch(cleaned, /#each/);
+}
+
 console.log("✔ chatgptContent.test.js OK");
