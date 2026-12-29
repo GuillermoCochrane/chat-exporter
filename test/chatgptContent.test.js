@@ -97,30 +97,47 @@ assert.doesNotMatch(cleanedMultiEntity, /<Entity/);
 // FIX 2: <AsyncImageGroup>
 // ============================================================
 
-// 8. AsyncImageGroup se renderiza como hasta 3 imágenes
+// 8. AsyncImageGroup se resuelve desde componentResults con alt desde query
 const groupText = `Galería: <AsyncImageGroup query={["auto","moto","camion"]} aspectRatio="5:4" layout="bento"/>`;
 const groupMetadata = {
   genui_components: [
     {
       type: "async_image_group",
-      safe_urls: [
-        { url: "https://images.openai.com/1" },
-        { url: "https://images.openai.com/2" },
-        { url: "https://images.openai.com/3" },
-        { url: "https://images.openai.com/4" },
-        { url: "https://images.openai.com/5" },
-      ],
+      component_resolution_id: "c8e367b0-97a6-51dd-a826-8a6881acf55d",
+      safe_urls: [{ url: "https://example.com/page" }],
     },
   ],
+  model_dil_v2: {
+    appData: {
+      opGenui: {
+        componentResults: {
+          "c8e367b0-97a6-51dd-a826-8a6881acf55d": {
+            componentName: "AsyncImageGroup",
+            state: {
+              images: [
+                { image_search_query: "auto", thumbnail_url: "https://images.openai.com/1", content_url: "https://images.openai.com/1-full", url: "https://example.com/a" },
+                { image_search_query: "moto", thumbnail_url: "https://images.openai.com/2", content_url: "https://images.openai.com/2-full", url: "https://example.com/b" },
+                { image_search_query: "camion", thumbnail_url: "https://images.openai.com/3", content_url: "https://images.openai.com/3-full", url: "https://example.com/c" },
+                { image_search_query: "auto", thumbnail_url: "https://images.openai.com/4", content_url: "https://images.openai.com/4-full", url: "https://example.com/d" },
+                { image_search_query: "moto", thumbnail_url: "https://images.openai.com/5", content_url: "https://images.openai.com/5-full", url: "https://example.com/e" },
+                { image_search_query: "camion", thumbnail_url: "https://images.openai.com/6", content_url: "https://images.openai.com/6-full", url: "https://example.com/f" },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
 };
 const cleanedGroup = sanitizeChatGptContent(groupText, groupMetadata);
-assert.match(cleanedGroup, /!\[Imagen 1\]\(https:\/\/images\.openai\.com\/1\)/);
-assert.match(cleanedGroup, /!\[Imagen 2\]\(https:\/\/images\.openai\.com\/2\)/);
-assert.match(cleanedGroup, /!\[Imagen 3\]\(https:\/\/images\.openai\.com\/3\)/);
+assert.match(cleanedGroup, /!\[auto\]\(https:\/\/images\.openai\.com\/1\)/);
+assert.match(cleanedGroup, /!\[moto\]\(https:\/\/images\.openai\.com\/2\)/);
+assert.match(cleanedGroup, /!\[camion\]\(https:\/\/images\.openai\.com\/3\)/);
 assert.doesNotMatch(cleanedGroup, /images\.openai\.com\/4/);
 assert.doesNotMatch(cleanedGroup, /<AsyncImageGroup/);
+assert.doesNotMatch(cleanedGroup, /example\.com/);
 
-// 9. AsyncImageGroup sin URLs en metadata → fallback
+// 9. AsyncImageGroup sin componentResults → fallback
 const groupEmpty = `Galería: <AsyncImageGroup query={["a"]}/>`;
 const cleanedGroupEmpty = sanitizeChatGptContent(groupEmpty, { genui_components: [] });
 assert.match(cleanedGroupEmpty, /\*\[Galería de imágenes\]\*/);
@@ -152,9 +169,25 @@ const mixedMetadata = {
   genui_components: [
     { type: "entity", safe_urls: [{ url: "https://x.test/" }], entities: [] },
     { type: "cite", entities: [{ ref: "turn1search0" }], safe_urls: [{ url: "https://cite.test/" }] },
-    { type: "async_image_group", safe_urls: [{ url: "https://images.openai.com/g1" }] },
+    { type: "async_image_group", component_resolution_id: "g-1", safe_urls: [{ url: "https://images.openai.com/g1" }] },
     { type: "async_image", safe_urls: [{ url: "https://images.openai.com/solo" }] },
   ],
+  model_dil_v2: {
+    appData: {
+      opGenui: {
+        componentResults: {
+          "g-1": {
+            componentName: "AsyncImageGroup",
+            state: {
+              images: [
+                { image_search_query: "g1-query", thumbnail_url: "https://images.openai.com/g1", content_url: "https://images.openai.com/g1-full", url: "https://example.com/g1" },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   search_result_groups: [
     { domain: "cite.test", entries: [{ url: "https://cite.test/", attribution: "cite.test" }] },
   ],
@@ -163,7 +196,7 @@ const cleanedMixed = sanitizeChatGptContent(mixedText, mixedMetadata);
 assert.doesNotMatch(cleanedMixed, /<Entity|<Cite|<AsyncImage/);
 assert.match(cleanedMixed, /\[X\]\(https:\/\/x\.test\/\)/);
 assert.match(cleanedMixed, /\[cite\.test\]\(https:\/\/cite\.test\/\)/);
-assert.match(cleanedMixed, /!\[Imagen 1\]\(https:\/\/images\.openai\.com\/g1\)/);
+assert.match(cleanedMixed, /!\[g1-query\]\(https:\/\/images\.openai\.com\/g1\)/);
 assert.match(cleanedMixed, /!\[Y\]\(https:\/\/images\.openai\.com\/solo\)/);
 
 // ============================================================
@@ -275,8 +308,35 @@ assert.match(cleanedMixed, /!\[Y\]\(https:\/\/images\.openai\.com\/solo\)/);
   const citeNoUrlText = `Cita sin URL. <Cite refs={["turn000view0"]}/>`;
   const cleaned = sanitizeChatGptContent(citeNoUrlText, {});
   assert.doesNotMatch(cleaned, /<Cite/);
-  // No debe contener URL ni crashear
   assert.match(cleaned, /Cita sin URL\./);
+}
+
+// 17. Cite view con 2 entries (sin/con UTM) → 1 link (sin duplicado)
+{
+  const citeDupText = `<Cite refs={["turn111view0"]}/>`;
+  const citeDupMetadata = {
+    search_result_groups: [
+      {
+        domain: "example.com",
+        entries: [
+          {
+            url: "https://example.com/a",
+            attribution: "example.com",
+            ref_id: { turn_index: 111, ref_type: "view", ref_index: 0 },
+          },
+          {
+            url: "https://example.com/a?utm_source=chatgpt.com",
+            attribution: "example.com",
+            ref_id: { turn_index: 111, ref_type: "view", ref_index: 0 },
+          },
+        ],
+      },
+    ],
+  };
+  const cleaned = sanitizeChatGptContent(citeDupText, citeDupMetadata);
+  const links = cleaned.match(/https:\/\/example\.com\/a[^\s)]*/g) ?? [];
+  assert.equal(links.length, 1, `Esperado 1 link, obtenidos ${links.length}: ${links.join(", ")}`);
+  assert.equal(links[0], "https://example.com/a");
 }
 
 console.log("✔ chatgptContent.test.js OK");
