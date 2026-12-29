@@ -272,6 +272,7 @@ const BODY_DIRECTIVE_REGEX = /^\s*\{@[^}\n]+\}\s*$/gm;
 const EACH_REGEX = /\{#each\s+(\[[^\]]+\]|[a-zA-Z_]\w*)\s+as\s+([a-zA-Z_]\w*)(?:\s*,\s*[a-zA-Z_]\w*)?\}([\s\S]*?)\{\/each\}/g;
 const TEXT_WITH_EXPR_REGEX = /<text\b[^>]*>[^<\n]*\{[^}\n]+\}[^<\n]*<\/text>/g;
 const JS_OBJECT_KEY_REGEX = /([{,]\s*)([a-zA-Z_]\w*)\s*:/g;
+const EACH_ARRAY_REGEX = /\{#each\s+Array\(\d+\)\s+as\s+[^}]+\}([\s\S]*?)\{\/each\}/g;
 
 function parseSimpleJsObjectsArray(raw) {
   // Convierte objetos simples estilo `{t:"...",d:"..."}` a JSON válido sin usar eval.
@@ -290,6 +291,9 @@ function expandDilDirectives(text) {
 
   // Descarta otras directivas `{@body ...}` de estado reactivo.
   text = text.replace(BODY_DIRECTIVE_REGEX, "");
+
+    // Descarta bloques `{#each Array(N)}` (no evaluables, contenido decorativo).
+  text = text.replace(EACH_ARRAY_REGEX, "");
 
   // Expande `{#each fuente as item(, idx)?} ... {/each}`.
   text = text.replace(EACH_REGEX, (_, sourceExpr, itemName, body) => {
