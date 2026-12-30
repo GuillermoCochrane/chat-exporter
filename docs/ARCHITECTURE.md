@@ -429,7 +429,7 @@ Contiene sanitizadores específicos del proveedor. Cada sanitizador transforma e
 
 Actualmente el proyecto implementa:
 
-- `chatgptContent.js`: sanitiza el contenido GenUI de ChatGPT (citas `<Cite>`, `<Link>`, `<Entity>`, `<AsyncImage>`, `<AsyncImageGroup>`, `WritingBlock`, directivas `{#each}`/`{@body}`, caracteres PUA) a Markdown, resolviendo las URLs desde `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. Preserva bloques de código intactos.
+- `chatgptContent.js`: sanitiza el contenido GenUI de ChatGPT (citas `<Cite>`, `<Link>`, `<Entity>`, `<AsyncImage>`, `<AsyncImageGroup>`, `WritingBlock`, directivas `{#each}`/`{@body}`, caracteres PUA) a Markdown, resolviendo las URLs desde `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2` (con `componentResults`). Preserva bloques de código intactos. Los bloques `{#each Array(N)}` no evaluables se descartan.
 
 El sanitizador es invocado por el `normalizer` como parte de la producción del modelo interno. Es responsabilidad del Adapter (no del Core genérico): cuando el formato del proveedor cambia, es el Adapter y su sanitizador los que se adaptan — el resto del pipeline permanece inalterado.
 

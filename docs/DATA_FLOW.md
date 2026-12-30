@@ -130,7 +130,7 @@ A partir de este punto, el resto del sistema deja de depender del proveedor orig
 
 El Adapter garantiza que `Message[]` no contenga `id` duplicados. Si una misma conversación llega con páginas repetidas o con mensajes solapados entre páginas, el Adapter conserva la primera ocurrencia de cada `id` y descarta las siguientes. Los mensajes sin `id` se conservan tal cual, sin deduplicar.
 
-El Adapter ChatGPT también resuelve el contenido GenUI de ChatGPT (citas, `Entity`, `AsyncImage`, `AsyncImageGroup`, bloques de código con `WritingBlock`, directivas DIL, etc.) a Markdown estándar. Esta responsabilidad se implementa mediante un sanitizador que consume `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`, y se invoca desde el normalizer. El resultado es texto plano con enlaces, imágenes y citas resueltas — sin JSX ni marcadores del formato original.
+El Adapter ChatGPT también resuelve el contenido GenUI de ChatGPT (citas, `Entity`, `AsyncImage`, `AsyncImageGroup`, bloques de código con `WritingBlock`, directivas DIL, etc.) a Markdown estándar. Esta responsabilidad se implementa mediante un sanitizador que consume `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2` (con `componentResults`), y se invoca desde el normalizer. El resultado es texto plano con enlaces, imágenes y citas resueltas — sin JSX ni marcadores del formato original. Los bloques `{#each Array(N)}` no evaluables se descartan (contenido decorativo).
 
 ---
 

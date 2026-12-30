@@ -15,6 +15,7 @@
   - [v1.5.0 — Captura SSE y UX avanzada](#v150--captura-sse-y-ux-avanzada)
   - [v1.5.1 — Deduplicación en el parser](#v151--deduplicación-en-el-parser)
   - [v1.5.2 — Adaptación a salida GenUI de ChatGPT](#v152--adaptación-a-salida-genui-de-chatgpt)
+  - [v1.5.3 — Pulido de resolución GenUI (Cite view, Link, AsyncImageGroup, {#each})](#v153--pulido-de-resolución-genui-cite-view-link-asyncimagegroup-each)
 - [Descubrimientos](#descubrimientos)
   - [Desarrollo](#desarrollo)
   - [Pre Release](#pre-release)
@@ -1444,6 +1445,38 @@ Confirmar que el pipeline puede procesar la nueva salida de ChatGPT (GenUI, tool
 
 El fix cruza 4 módulos core + 1 sanitizer nuevo. El sanitizer `chatgptContent.js` (invocado por el normalizer) resuelve el JSX y marcadores del formato GenUI. Los campos `recipient`/`isHidden` en `Message[]` (parser) permiten filtrar tool calls/vacíos sin acoplar el filter a la metadata. El contrato `Message[]` se extiende con `attachments` y `sources` — retrocompatible. La arquitectura del pipeline se mantiene: los cambios viven dentro del Adapter + procesamiento, sin tocar Renderers/Outputs/Interfaces. La "caja negra" (`runPipeline`) sigue siendo caja: el sanitizer es detalle interno del Adapter, el contrato `Message[]` no cambió de forma incompatible.
 
+---
+
+### v1.5.3 — Pulido de resolución GenUI (Cite view, Link, AsyncImageGroup, {#each})
+
+### E-061
+
+#### Objetivo
+
+Resolver los casos que el sanitizer de GenUI (E-060) no cubría: citas con `ref_id` "view" (`turnXXXviewY`), `<Link>` sin URL, `<AsyncImageGroup>` con URLs mezcladas + alt genérico, y bloques `{#each Array(N)}` crudos.
+
+#### Resultado
+
+✔ Confirmado.
+
+#### Observaciones
+
+- `<Cite refs={["turn270385view0"]}/>` y `<Link ref="turn270385view0">` no se resolvían: el ref aparece en `search_result_groups[].entries[].ref_id` como **objeto** (`{turn_index, ref_type: "view", ref_index}`) — no string. `normalizeRefId` convierte el objeto al formato string (`turn270385view0`) y lo indexa.
+- `<Link>` sin URL: el ref no está en `genui_components[].entities[]` (no hay `type: "link"` con `entities`), pero sí en `search_result_groups` y en `componentResults` (`state.refid` + `state.url`). Se agregaron `indexSearchResultRefs` + `indexComponentResultsRefs` como fuentes.
+- `<AsyncImageGroup>`: `safe_urls` tiene 18 URLs mezcladas (página + fullsize + inline por query, patrón cíclico `[página, fullsize, inline]`). Las primeras 3 daban 1 página + 2 imágenes. La fuente de verdad es `componentResults[component_resolution_id].state.images[]` con `image_search_query` + `thumbnail_url` (inline) + `content_url` (fullsize). Se usa `thumbnail_url` (inline, como el manual) + alt desde `image_search_query`.
+- `component_resolution_id` es el UUID completo; la key de `componentResults` tiene el mismo UUID → match exacto (`startsWith`).
+- `{#each Array(N)}`: `EACH_REGEX` no matchea `Array(6)` (no es `[...]` ni `\w+`). El bloque queda crudo. Nuevo `EACH_ARRAY_REGEX` lo descarta (contenido decorativo).
+- **Prioridad de fuentes para `citeUrlsByRef`/`linkUrlsByRef`:** 1) `search_result_groups` (URLs sin UTM), 2) `componentResults` (con UTM), 3) `genui_components` (fallback). El orden importa: `componentResults` puede traer URLs con `utm_source`, `search_result_groups` las da sin UTM.
+- URLs con `utm_source`: inevitables en `Page[2][6]`, `[23]`, `[33]` (sin `search_result_groups` match, solo `componentResults`/`genui` con UTM). **Aceptado** — los links funcionan, sin duplicados.
+- **Regla de dedupe:** al combinar fuentes, `citeUrlsByRef`/`linkUrlsByRef` usan `if (!has(refId))` — la primera URL por ref gana (evita duplicados con/sin UTM).
+- Output tras el fix: 0 `utm_source` innecesario, 0 `{#each Array(6)}` crudo, 3 imágenes de galería con alt = query, Cite view resueltas con URL, Link de "Fuentes principales" con URL.
+
+#### Conclusión
+
+Los 3 fixes (Cite view + Link, AsyncImageGroup con `componentResults`, `{#each Array(N)}` descartado) se implementan en el sanitizer `chatgptContent.js`. La arquitectura del pipeline no cambia: el sanitizer sigue siendo el Adapter (detalle interno del `normalizer`). Las 3 fuentes de indexación (`search_result_groups`, `componentResults`, `genui_components`) se priorizan en ese orden. No se requiere ADR nuevo (los fixes son dentro del sanitizer existente, no consolidan decisión arquitectónica nueva).
+
+---
+
 ## Descubrimientos
 
 ### Desarrollo
@@ -1509,6 +1542,7 @@ El fix cruza 4 módulos core + 1 sanitizer nuevo. El sanitizer `chatgptContent.j
 - Separar la obtención del proveedor en un servicio encapsula la lógica de mensajería.
 - La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados; el resto del pipeline puede asumir ids únicos.
 - El contenido GenUI de ChatGPT (citas, Entity, AsyncImage, WritingBlock, directivas DIL) se resuelve a Markdown en un sanitizador invocado por el normalizer, usando `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. `Message[]` gana `attachments` y `sources` (retrocompatible).
+- Las fuentes de URLs por ref se priorizan: `search_result_groups` (sin UTM, mapeo explícito) > `componentResults` (con UTM, mapeo explícito) > `genui_components` (fallback, `safe_urls` compartidos). Los refs "view" vienen como objeto `{turn_index, ref_type, ref_index}` y se normalizan al formato string de las refs del JSX. `AsyncImageGroup` usa `componentResults[component_resolution_id].state.images[]` (con `image_search_query` + `thumbnail_url`), no `safe_urls`.
 
 ### Pre Release
 
