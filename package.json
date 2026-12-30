@@ -1,6 +1,6 @@
 {
   "name": "chat-exporter",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Capture ChatGPT conversations and export them as Markdown or JSON.",
   "keywords": [
     "chatgpt",
