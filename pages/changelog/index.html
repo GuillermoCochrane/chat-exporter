@@ -104,6 +104,7 @@
         <details open>
           <summary id="on-this-page">On this page</summary>
           <ul>
+            <li><a href="#v1.5.3" id="anchor-v153"><strong>v1.5.3</strong> — GenUI output support</a></li>
             <li><a href="#v1.5.2" id="anchor-v152"><strong>v1.5.2</strong> — Parser dedup & docs cleanup</a></li>
             <li><a href="#v1.5.1" id="anchor-v151"><strong>v1.5.1</strong> — Provider detection</a></li>
             <li><a href="#v1.5.0" id="anchor-v150"><strong>v1.5.0</strong> — New conversation capture</a></li>
@@ -129,6 +130,21 @@
             Every update, improvement, and fix — all in one place.
           </p>
         </header>
+
+        <section id="v1.5.3">
+          <header class="section-heading">
+            <h2>
+              <strong>v1.5.3</strong>
+              <span id="changelog-v153-title"> — GenUI output support & polish</span>
+            </h2>
+          </header>
+          <ul class="styled-list">
+            <li id="changelog-v153-item1">Adapted the pipeline to ChatGPT's GenUI output: parser exposes recipient and isHidden; filter accepts multimodal_text and filters empty/tool messages; normalizer extracts attachments/sources and invokes the sanitizer.</li>
+            <li id="changelog-v153-item2">Added the ChatGPT content sanitizer (core/sanitizers/chatgptContent.js): resolves Cite, Link, Entity, AsyncImage, AsyncImageGroup, WritingBlock, DIL directives, PUA markers and JSX wrappers to standard Markdown.</li>
+            <li id="changelog-v153-item3">Polished resolution: Cite view/Link via search_result_groups and componentResults; AsyncImageGroup via componentResults with alt from query; {#each Array(N)} discarded; source priority + UTM dedupe.</li>
+            <li id="changelog-v153-item4">Added tests for the sanitizer, filter, normalizer, parser and markdown; updated docs (DATA_FLOW, ARCHITECTURE, LABORATORY, ROADMAP, DECISIONS).</li>
+          </ul>
+        </section>
 
         <section id="v1.5.2">
           <header class="section-heading">

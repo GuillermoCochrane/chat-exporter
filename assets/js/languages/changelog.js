@@ -1,5 +1,9 @@
 export const CHANGELOGTRANSLATIONS = {
   //! Changelog navbar
+  "anchor-v153": {
+    en: "v1.5.3 — GenUI output support",
+    es: "v1.5.3 — Soporte de salida GenUI",
+  },
   "anchor-v152": {
     en: "v1.5.2 — Parser dedup & docs cleanup",
     es: "v1.5.2 — Deduplicación en parser y limpieza de docs",
@@ -50,6 +54,27 @@ export const CHANGELOGTRANSLATIONS = {
   },
 
   //! Changelog content
+    // v1.5.3
+  "changelog-v153-title": {
+    en: " — GenUI output support & polish",
+    es: " — Soporte de salida GenUI y pulido",
+  },
+  "changelog-v153-item1": {
+    en: "Adapted the pipeline to ChatGPT's GenUI output: parser exposes recipient and isHidden; filter accepts multimodal_text and filters empty/tool messages; normalizer extracts attachments/sources and invokes the sanitizer.",
+    es: "Se adaptó el pipeline a la salida GenUI de ChatGPT: el parser expone recipient e isHidden; el filter acepta multimodal_text y filtra mensajes vacíos/de tool; el normalizer extrae attachments/sources e invoca el sanitizador.",
+  },
+  "changelog-v153-item2": {
+    en: "Added the ChatGPT content sanitizer (core/sanitizers/chatgptContent.js): resolves Cite, Link, Entity, AsyncImage, AsyncImageGroup, WritingBlock, DIL directives, PUA markers and JSX wrappers to standard Markdown.",
+    es: "Se agregó el sanitizador de contenido de ChatGPT (core/sanitizers/chatgptContent.js): resuelve Cite, Link, Entity, AsyncImage, AsyncImageGroup, WritingBlock, directivas DIL, marcadores PUA y contenedores JSX a Markdown estándar.",
+  },
+  "changelog-v153-item3": {
+    en: "Polished resolution: Cite view/Link via search_result_groups and componentResults; AsyncImageGroup via componentResults with alt from query; {#each Array(N)} discarded; source priority + UTM dedupe.",
+    es: "Se pulió la resolución: Cite view/Link vía search_result_groups y componentResults; AsyncImageGroup vía componentResults con alt desde query; {#each Array(N)} descartado; prioridad de fuentes + dedupe de UTM.",
+  },
+  "changelog-v153-item4": {
+    en: "Added tests for the sanitizer, filter, normalizer, parser and markdown; updated docs (DATA_FLOW, ARCHITECTURE, LABORATORY, ROADMAP, DECISIONS).",
+    es: "Se agregaron tests para el sanitizador, filter, normalizer, parser y markdown; se actualizó la documentación (DATA_FLOW, ARCHITECTURE, LABORATORY, ROADMAP, DECISIONS).",
+  },
   // v1.5.2
   "changelog-v152-title": {
     en: " — Parser dedup & documentation cleanup",
