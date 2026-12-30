@@ -4,6 +4,25 @@ Este documento resume la evolución del proyecto versión por versión y registr
 
 ---
 
+# v1.5.3 — Adaptación a salida GenUI de ChatGPT
+
+* Se adapta el pipeline para procesar la nueva salida GenUI de ChatGPT:
+  - El parser expone `recipient` e `isHidden` en `Message[]` para que el filter discrimine tool calls y mensajes ocultos.
+  - El filter acepta `multimodal_text` (preparación para sub-sprint de imágenes), filtra `isHidden: true`, `recipient !== "all"` y mensajes con `parts` sin contenido útil.
+  - El normalizer extrae `attachments` (objetos de `parts`, ej. `image_asset_pointer`) y `sources` (fuentes únicas de metadata), e invoca el sanitizador.
+  - El sanitizador `chatgptContent.js` resuelve el contenido GenUI a Markdown estándar: citas `<Cite>`, `<Link>`, `<Entity>`, `<AsyncImage>`, `<AsyncImageGroup>`, `WritingBlock`, directivas `{#each}`/`{@body}`, caracteres PUA y contenedores JSX. Preserva bloques de código intactos.
+  - El markdown renderiza `text` (ya sanitizado) + `attachments` (placeholders `*[Imagen adjunta]*` / `*[Archivo adjunto]*`). Retrocompatible.
+* Se pulen los casos no cubiertos del sanitizador:
+  - Citas con `ref_id` "view" (`turnXXXviewY`) y `<Link>` sin URL: se resuelven desde `search_result_groups` (ref_id objeto normalizado a string) y `componentResults`.
+  - `<AsyncImageGroup>`: se resuelve desde `componentResults[component_resolution_id].state.images[]` con alt desde `image_search_query` y URL `thumbnail_url` (inline). Antes: `safe_urls` mezcladas + alt genérico.
+  - `{#each Array(N)}` no evaluables se descartan (contenido decorativo).
+  - Prioridad de fuentes de URLs por ref: `search_result_groups` (sin UTM) > `componentResults` (con UTM) > `genui_components` (fallback). Dedupe por `!has(refId)` para evitar links duplicados con/sin UTM.
+* Se agregan tests para el sanitizador, filter, normalizer, parser y markdown (33 tests nuevos en la iteración GenUI + 10 tests de pulido: Cite view, Link, AsyncImageGroup, `{#each}`).
+* Se actualiza la documentación: DATA_FLOW, ARCHITECTURE, LABORATORY (E-060 + E-061), ROADMAP y DECISIONS (ADR-0036).
+* Se crea el módulo `src/core/sanitizers/chatgptContent.js` y la carpeta `src/core/sanitizers/`.
+
+---
+
 # v1.5.2 — Deduplicación en el parser y limpieza documental
 
 * Se deduplican los mensajes por `id` en `parser.js`:

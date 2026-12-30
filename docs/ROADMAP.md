@@ -10,7 +10,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 
 ## Versión
 
-**1.5.2 (Development)**
+**1.5.3 (Development)**
 
 ## Estado general
 
