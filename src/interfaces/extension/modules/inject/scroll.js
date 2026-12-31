@@ -16,7 +16,8 @@ function findScrollableContainer() {
         (style.overflowY === "auto" || style.overflowY === "scroll")
       );
     })
-    .sort((a, b) => b.scrollHeight - a.scrollHeight);
+    // Ordenar de mayor a menor ancho para priorizar el chat principal sobre la sidebar
+    .sort((a, b) => b.clientWidth - a.clientWidth);
 
   return (
     candidates[0] ??
