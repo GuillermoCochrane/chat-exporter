@@ -13,9 +13,9 @@
   - [v1.2.4 — Rediseño visual y UX del popup](#v124--rediseño-visual-y-ux-del-popup)
   - [v1.3.1 — Sistema multi‑idioma y preparación para publicación](#v131--sistema-multiidioma-y-preparación-para-publicación)
   - [v1.5.0 — Captura SSE y UX avanzada](#v150--captura-sse-y-ux-avanzada)
-  - [v1.5.1 — Deduplicación en el parser](#v151--deduplicación-en-el-parser)
-  - [v1.5.2 — Adaptación a salida GenUI de ChatGPT](#v152--adaptación-a-salida-genui-de-chatgpt)
-  - [v1.5.3 — Pulido de resolución GenUI (Cite view, Link, AsyncImageGroup, {#each})](#v153--pulido-de-resolución-genui-cite-view-link-asyncimagegroup-each)
+  - [v1.5.1 — Detección de proveedor y nombres de archivo](#v151--detección-de-proveedor-y-nombres-de-archivo)
+  - [v1.5.2 — Deduplicación en el parser](#v152--deduplicación-en-el-parser)
+  - [v1.5.3 — Adaptación a salida GenUI de ChatGPT](#v153--adaptación-a-salida-genui-de-chatgpt)
 - [Descubrimientos](#descubrimientos)
   - [Desarrollo](#desarrollo)
   - [Pre Release](#pre-release)
@@ -1316,6 +1316,8 @@ La UX se simplificó sin eliminar la posibilidad de reintroducir la advertencia.
 
 ---
 
+### v1.5.1 — Detección de proveedor y nombres de archivo
+
 ### E-056
 
 #### Objetivo
@@ -1385,7 +1387,7 @@ La descarga sugiere un nombre descriptivo y seguro, mejorando la organización d
 
 ---
 
-### v1.5.1 — Deduplicación en el parser
+### v1.5.2 — Deduplicación en el parser
 
 ### E-059
 
@@ -1413,7 +1415,7 @@ El bug viejo no era cambio de contrato: era página duplicada + falta de dedup. 
 
 ---
 
-### v1.5.2 — Adaptación a salida GenUI de ChatGPT
+### v1.5.3 — Adaptación a salida GenUI de ChatGPT
 
 ### E-060
 
@@ -1446,8 +1448,6 @@ Confirmar que el pipeline puede procesar la nueva salida de ChatGPT (GenUI, tool
 El fix cruza 4 módulos core + 1 sanitizer nuevo. El sanitizer `chatgptContent.js` (invocado por el normalizer) resuelve el JSX y marcadores del formato GenUI. Los campos `recipient`/`isHidden` en `Message[]` (parser) permiten filtrar tool calls/vacíos sin acoplar el filter a la metadata. El contrato `Message[]` se extiende con `attachments` y `sources` — retrocompatible. La arquitectura del pipeline se mantiene: los cambios viven dentro del Adapter + procesamiento, sin tocar Renderers/Outputs/Interfaces. La "caja negra" (`runPipeline`) sigue siendo caja: el sanitizer es detalle interno del Adapter, el contrato `Message[]` no cambió de forma incompatible.
 
 ---
-
-### v1.5.3 — Pulido de resolución GenUI (Cite view, Link, AsyncImageGroup, {#each})
 
 ### E-061
 
