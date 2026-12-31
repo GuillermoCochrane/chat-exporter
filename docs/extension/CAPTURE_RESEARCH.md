@@ -396,6 +396,16 @@ Implementar un acumulador que maneje los tres formatos.
 
 ---
 
+### P-007 — Scroll en navbar en lugar del contenedor de conversación
+
+Cuando la barra lateral (historial) está abierta y contiene un historial extenso, su `scrollHeight` puede ser mayor o comparable al del contenedor principal del chat. La función `findScrollableContainer()` ordenaba los candidatos por `scrollHeight`, lo que provocaba que el scroll automático se ejecutara sobre la sidebar en lugar del chat. El resultado era un timeout sin capturar nuevas páginas.
+
+#### Resolución
+
+Modificar el criterio de ordenación en `findScrollableContainer()`: priorizar `clientWidth` sobre `scrollHeight`. En el layout de escritorio de ChatGPT, el contenedor del chat es consistentemente más ancho que la sidebar, independientemente de su estado (abierta/cerrada). Se mantiene el fallback a `document.scrollingElement`.
+
+---
+
 # Restricciones
 
 Durante la investigación se identificaron varias restricciones impuestas tanto por ChatGPT como por Manifest V3.

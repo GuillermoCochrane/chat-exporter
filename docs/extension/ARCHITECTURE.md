@@ -121,7 +121,7 @@ flowchart TD
 | Módulo | Responsabilidad |
 |---|---|
 | `capture.js` | Interceptar fetch y capturar respuestas paginadas |
-| `scroll.js` | Forzar carga de todas las páginas de una conversación existente |
+| `scroll.js` | Forzar carga de todas las páginas de una conversación existente (identificando el contenedor por ancho visible) |
 | `messaging.js` | Atender mensajes del content script y responder |
 | `state.js` | Encapsular el estado global de la conversación |
 | `streamCapture.js` | Leer y reconstruir conversaciones nuevas desde SSE |

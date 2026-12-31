@@ -16,6 +16,7 @@
   - [v1.5.1 — Detección de proveedor y nombres de archivo](#v151--detección-de-proveedor-y-nombres-de-archivo)
   - [v1.5.2 — Deduplicación en el parser](#v152--deduplicación-en-el-parser)
   - [v1.5.3 — Adaptación a salida GenUI de ChatGPT](#v153--adaptación-a-salida-genui-de-chatgpt)
+  - [v1.5.4 — Robustez de scroll ante sidebar abierta](#v154--robustez-de-scroll-ante-sidebar-abierta)
 - [Descubrimientos](#descubrimientos)
   - [Desarrollo](#desarrollo)
   - [Pre Release](#pre-release)
@@ -1477,6 +1478,32 @@ Los 3 fixes (Cite view + Link, AsyncImageGroup con `componentResults`, `{#each A
 
 ---
 
+### v1.5.4 — Robustez de scroll ante sidebar abierta
+
+### E-062 — Robustez de selección de contenedor de scroll ante sidebar abierta
+
+#### Objetivo
+
+Garantizar que el scroll automático para la captura paginada se realice siempre sobre el contenedor principal del chat, incluso cuando la barra lateral (historial) está abierta y posee su propio scroll.
+
+#### Resultado
+
+✔ Confirmado.
+
+#### Observaciones
+
+- La lógica anterior en `findScrollableContainer()` ordenaba los candidatos scrolleables por `scrollHeight` (altura total del contenido).
+- En conversaciones con historial extenso, la sidebar abierta puede tener un `scrollHeight` mayor o comparable al del chat principal. Esto provocaba que el script hiciera scroll en la sidebar, agotando el timeout sin capturar nuevas páginas del chat.
+- La solución adoptada modifica el criterio de ordenación: se prioriza `clientWidth` (ancho visible) sobre `scrollHeight`.
+- En el layout de escritorio de ChatGPT, el contenedor del chat es consistentemente más ancho que la sidebar, independientemente de su estado (abierto/cerrado) o del zoom de la pantalla.
+- Se mantiene el fallback a `document.scrollingElement` por si no se detectan candidatos válidos.
+
+#### Conclusión
+
+Ordenar por `clientWidth` es una heurística más robusta y KISS que depender de selectores CSS frágiles, de cerrar programáticamente la sidebar o de estimar tamaños fijos. El mecanismo de captura paginada (`scroll.js`) queda blindado contra este estado de la UI sin modificar su contrato ni su responsabilidad.
+
+---
+
 ## Descubrimientos
 
 ### Desarrollo
@@ -1543,6 +1570,7 @@ Los 3 fixes (Cite view + Link, AsyncImageGroup con `componentResults`, `{#each A
 - La deduplicación por `id` en el Adapter garantiza `Message[]` sin duplicados; el resto del pipeline puede asumir ids únicos.
 - El contenido GenUI de ChatGPT (citas, Entity, AsyncImage, WritingBlock, directivas DIL) se resuelve a Markdown en un sanitizador invocado por el normalizer, usando `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. `Message[]` gana `attachments` y `sources` (retrocompatible).
 - Las fuentes de URLs por ref se priorizan: `search_result_groups` (sin UTM, mapeo explícito) > `componentResults` (con UTM, mapeo explícito) > `genui_components` (fallback, `safe_urls` compartidos). Los refs "view" vienen como objeto `{turn_index, ref_type, ref_index}` y se normalizan al formato string de las refs del JSX. `AsyncImageGroup` usa `componentResults[component_resolution_id].state.images[]` (con `image_search_query` + `thumbnail_url`), no `safe_urls`.
+- La detección del contenedor de scroll para la paginación debe priorizar `clientWidth` sobre `scrollHeight` para evitar colisiones con la sidebar cuando el historial es extenso.
 
 ### Pre Release
 
