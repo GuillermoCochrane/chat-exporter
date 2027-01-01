@@ -33,6 +33,7 @@ Opciones:
   -nw, --no-write    Ejecuta todo el pipeline sin escribir el archivo.
   -c, --compact      Elimina saltos de línea extra en los mensajes.
   -r, --role         Filtrar por rol: all, user o assistant.
+  -p, --provider     Forzar proveedor: chatgpt o joi (experimental).
 `,
   version: `Chat Exporter v${packageJson.version}`,
 };
@@ -164,6 +165,21 @@ const cliActions = {
       config.roleFilter = value;
     },
   },
+
+    "--provider": {
+    group: "provider",
+    consumes: 1,
+    handler: (value, config) => {
+      config.provider = value;
+    },
+  },
+  "-p": {
+    group: "provider",
+    consumes: 1,
+    handler: (value, config) => {
+      config.provider = value;
+    },
+  },
 };
 
 export function parseArguments() {
@@ -172,7 +188,11 @@ export function parseArguments() {
   validateArguments(args, cliActions);
 
   // Se crea una copia para evitar modificar la configuración por defecto.
-  const config = { ...defaultConfig };
+  // La interfaz inyecta el mecanismo de aviso; el Core no conoce la consola.
+  const config = {
+    ...defaultConfig,
+    onWarning: (message) => console.warn(`⚠ ${message}`),
+  };
 
   // entries() devuelve pares [índice, valor].
   // Necesitamos el índice para acceder al argumento asociado a cada opción

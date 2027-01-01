@@ -14,7 +14,7 @@ export function runPipeline(conversation, config) {
   }
 
 const pages = sortPagesReverse(conversation);
-const extractMessages = selectParser(pages, config.provider);
+const extractMessages = selectParser(pages, config.provider, config.onWarning);
 const parsed = extractMessages(pages);
 const sorted = sortMessagesSafe(parsed);
 const filtered = filterConversationMessages(sorted, config.roleFilter ?? "all");
