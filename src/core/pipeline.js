@@ -1,5 +1,5 @@
 import { inspectConversation } from "./inspector.js";
-import { extractMessages } from "./parser.js";
+import { selectParser } from "./parsers/index.js";
 import { filterConversationMessages } from "./filter.js";
 import { sortPagesReverse, sortMessagesSafe } from "./sorter.js";
 import { normalizeMessages } from "./normalizer.js";
@@ -14,6 +14,7 @@ export function runPipeline(conversation, config) {
   }
 
 const pages = sortPagesReverse(conversation);
+const extractMessages = selectParser(pages, config.provider);
 const parsed = extractMessages(pages);
 const sorted = sortMessagesSafe(parsed);
 const filtered = filterConversationMessages(sorted, config.roleFilter ?? "all");

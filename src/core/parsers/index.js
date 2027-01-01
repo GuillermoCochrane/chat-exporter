@@ -1,0 +1,33 @@
+import { extractMessages as parseChatGpt } from "./chatgpt.js";
+
+// Registro declarativo de proveedores.
+// matches recibe la primera página con mensajes y su primer mensaje.
+const REGISTRY = [
+  {
+    provider: "chatgpt",
+    parse: parseChatGpt,
+    matches: (page, msg) => Boolean(msg?.author && msg?.content),
+  },
+];
+
+export const SUPPORTED_PROVIDERS = REGISTRY.map((entry) => entry.provider);
+
+// Selecciona el parser por proveedor explícito o por estructura del JSON.
+export function selectParser(conversation, provider = null) {
+  if (provider) {
+    const entry = REGISTRY.find((e) => e.provider === provider);
+    if (!entry) throw new Error(`Proveedor no soportado: ${provider}`);
+    return entry.parse;
+  }
+
+  const pages = Array.isArray(conversation) ? conversation : [];
+  const page = pages.find((p) => p?.data?.messages?.length);
+  const msg = page?.data?.messages?.[0];
+
+  // Conversación vacía: comportamiento previo (parser por defecto).
+  if (!msg) return parseChatGpt;
+
+  const entry = REGISTRY.find((e) => e.matches(page, msg));
+  if (!entry) throw new Error("Formato de conversación no reconocido");
+  return entry.parse;
+}
