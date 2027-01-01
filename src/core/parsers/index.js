@@ -1,4 +1,5 @@
 import { extractMessages as parseChatGpt } from "./chatgpt.js";
+import { extractMessages as parseJoi } from "./joi.js";
 
 // Registro declarativo de proveedores.
 // matches recibe la primera página con mensajes y su primer mensaje.
@@ -7,6 +8,11 @@ const REGISTRY = [
     provider: "chatgpt",
     parse: parseChatGpt,
     matches: (page, msg) => Boolean(msg?.author && msg?.content),
+  },
+  {
+    provider: "joi",
+    parse: parseJoi,
+    matches: (page, msg) => Boolean(page?.data?.bots && msg?.senderId),
   },
 ];
 
