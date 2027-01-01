@@ -1,5 +1,5 @@
 import { conversationSources } from "../src/core/sources/index.js";
-import { extractMessages } from "../src/core/parser.js";
+import { extractMessages } from "../src/core/parsers/chatgpt.js";
 
 const loadConversation = conversationSources.jsonFile;
 
