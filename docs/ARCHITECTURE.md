@@ -75,7 +75,6 @@ La arquitectura busca que el núcleo del motor permanezca completamente independ
 │   │   ├── exporter.js
 │   │   ├── pipeline.js
 │   │   ├── inspector.js
-│   │   ├── parser.js
 │   │   ├── filter.js
 │   │   ├── normalizer.js
 │   │   ├── markdown.js
@@ -87,6 +86,10 @@ La arquitectura busca que el núcleo del motor permanezca completamente independ
 │   │   │   └── extensionSource.js
 │   │   ├── sanitizers/
 │   │   │   └── chatgptContent.js
+│   │   ├── parsers/
+│   │   │   ├── index.js
+│   │   │   ├── chatgpt.js
+│   │   │   └── joi.js
 │   │   ├── renderers/
 │   │   │   └── .gitkeep
 │   │   └── outputs/
@@ -243,17 +246,25 @@ Esta separación permite incorporar nuevas interfaces, nuevas fuentes y nuevos f
 
 ```mermaid
 flowchart TD
-    A[Interface] --> B[Pipeline Profile]
+    A["Interface (CLI / Chrome Extension)"] --> B[Pipeline Profile]
     B --> C[Pipeline Config]
     C --> D[runExporter]
     D --> E[Conversation Source]
     E --> F[Conversation]
-    F --> G[runPipeline]
+    F --> H
+    subgraph RP[runPipeline]
+        direction TD
+        H[Inspector] --> I[Parser Selector] --> J[Parser] --> K[Sorter] --> L[Filter] --> M[Normalizer]
+    end
+    M --> N["Renderer (Markdown)"]
+    N --> O["Output (Archivo / Descarga)"]
 ```
 
 `runExporter()` coordina la ejecución completa.
 
 Resuelve la fuente correspondiente, obtiene la conversación, ejecuta el pipeline, invoca el renderer adecuado y entrega el resultado mediante el mecanismo de salida inyectado por la interfaz.
+
+El **Parser Selector** detecta automáticamente el proveedor de la conversación analizando la estructura del JSON (sniffing). Si la interfaz proporciona `config.provider`, el selector usa ese parser directamente (override). Si no hay match, lanza un error explícito. A partir de la salida del parser, el pipeline es agnóstico al proveedor.
 
 ---
 

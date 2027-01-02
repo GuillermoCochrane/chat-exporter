@@ -1010,3 +1010,32 @@ El fix para soportar la salida GenUI de ChatGPT (`<Cite>`, `<Link>`, `<Entity>`,
 Aceptada.
 
 ---
+
+## ADR-0037: Selector de parsers por proveedor con sniffing y override
+
+**Estado:** Adr-0037 Aceptado  
+**Fecha:** 01/01/2027  
+**Decisión:** Implementar un registro declarativo de parsers con detección estructural (sniffing) y override explícito, postergando la creación de suites completas por proveedor.
+
+### Contexto
+El pipeline necesita procesar formatos de conversación de distintos proveedores (actualmente ChatGPT y Joi, con DeepSeek en el horizonte). El parser estaba hardcodeado en `pipeline.js`, creando un acople directo que impedía la extensión. 
+
+Se evaluó crear una "suite completa" de módulos por proveedor (parser, sanitizer, filter, sorter, etc.), pero se determinó que es sobreingeniería prematura (YAGNI), ya que en la práctica actual solo diverge el parser.
+
+### Decisión
+1. **Registro declarativo:** Se crea `src/core/parsers/index.js` con un array `REGISTRY` que asocia cada proveedor con su función `parse` y un predicado `matches` estructural (ej: `msg.author && msg.content` para ChatGPT, `page.data.bots && msg.senderId` para Joi).
+2. **Sniffing automático:** Por defecto, el selector recorre el registro y aplica el primer parser cuyo `matches` devuelva `true`.
+3. **Override explícito:** La CLI permite forzar un proveedor mediante `--provider`. Si se proporciona, se salta el sniffing y se usa el parser indicado.
+4. **Warning por desajuste:** Si se usa el override pero la estructura del JSON no coincide con el proveedor forzado, el Core invoca un callback `config.onWarning` (inyectado por la interfaz) para avisar al usuario, pero **continúa la ejecución**. Esto preserva la utilidad del override para probar formatos futuros que el sniffing aún no reconoce.
+5. **Validación centralizada:** La validación del *valor* del proveedor se delega al selector (usando `SUPPORTED_PROVIDERS` exportado del mismo registro), no al `validator.js` de la CLI. Esto evita duplicar la lista de proveedores y previene dependencias inversas (utilities → core).
+
+### Consecuencias
+- **Positivas:** 
+  - El Core permanece agnóstico. Agregar un nuevo proveedor requiere solo un archivo nuevo y una entrada en el registro.
+  - Se mantiene la retrocompatibilidad: las conversaciones vacías o de formato desconocido sin fallback caen en el comportamiento por defecto o error explícito, sin silenciar fallos.
+- **Negativas / Riesgos:** 
+  - Forzar un parser incorrecto produce una salida vacía o con roles nulos (mitigado por el warning).
+  - Existen dos registros de "proveedores" en el proyecto con propósitos distintos: el de la extensión (mapeo hostname → nombre visible) y el del Core (estructura JSON → parser). Deben mantenerse coherentes conceptualmente, aunque vivan en capas distintas.
+- **Deuda técnica elegida:** El `normalizer.js` sigue importando el sanitizer de ChatGPT directamente. Se decidió no refactorizarlo aún porque el sanitizer actual actúa como *no-op* sobre el texto plano de Joi (ver E-063). Este comportamiento se blindó con tests de caracterización.
+
+---

@@ -30,7 +30,7 @@ flowchart TD
     D --> E[Conversation Source]
     E --> F["Conversation (RAW)"]
     F --> G[runPipeline]
-    G --> H["Inspector → Parser → Sorter → Filter (por rol opcional) → Normalizer → Modelo canónico"]
+    G --> H["Inspector → Parser Selector → Parser → Sorter → Filter (por rol opcional) → Normalizer → Modelo canónico"]
     H --> I[Renderers]
     I --> J[Outputs]
 ```
@@ -51,6 +51,15 @@ Actualmente existen:
 Todas las Sources devuelven una `Conversation` compatible con el contrato esperado por el pipeline.
 
 El Core nunca conoce cómo fue obtenida esa conversación.
+
+---
+
+## Pipeline Config
+
+El objeto de configuración que las interfaces construyen y pasan al Core. Además de las opciones mapeadas desde la CLI, soporta campos de control interno:
+
+- `config.provider` (opcional): Fuerza el uso de un parser específico. Si no se proporciona, el selector detecta automáticamente el proveedor analizando la estructura del JSON. Valores soportados: `"chatgpt"`, `"joi"`.
+- `config.onWarning` (opcional): Callback invocado cuando el override de proveedor no coincide con la estructura detectada. La CLI inyecta `console.warn`; la extensión no inyecta nada (no-op).
 
 ---
 
@@ -158,6 +167,7 @@ Opciones soportadas:
 - `-o`, `--output`: archivo de salida.
 - `-c`, `--compact`: modo compacto.
 - `-r`, `--role`: filtro por rol (`all`, `user`, `assistant`).
+- `-p`, `--provider`: forzar proveedor (`chatgpt`, `joi`) (experimental).
 - `-in`, `--inspect`: inspeccionar conversación.
 - `-nw`, `--no-write`: pipeline sin escritura.
 

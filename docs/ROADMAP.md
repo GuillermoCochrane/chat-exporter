@@ -10,7 +10,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 
 ## Versión
 
-**1.5.3 (Development)**
+**1.5.4 (Development)**
 
 ## Estado general
 
@@ -20,6 +20,9 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 - [x] Conversation Sources
 - [x] Pipeline Profiles
 - [x] Inspector
+- [x] Selector de parsers por proveedor con sniffing estructural
+- [x] Parser de Joi
+- [x] Override `--provider` con warning por desajuste
 - [x] Parser adaptado a conversaciones paginadas
 - [x] Deduplicación por id en parser
 - [x] Soporte de salida GenUI de ChatGPT (citas, Entity, AsyncImage, AsyncImageGroup, WritingBlock, DIL)
@@ -42,6 +45,7 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 - [x] Detección automática del proveedor por URL
 - [x] Proveedor dinámico en encabezado del popup
 - [x] Nombre de archivo descriptivo (título + proveedor)
+- [x] Opción `--provider` (`-p`) para forzar parser específico
 - [x] Web (GitHub Pages)
 - [ ] REST API
 
@@ -51,7 +55,10 @@ Convertir conversaciones exportadas desde plataformas de inteligencia artificial
 
 - [x] Formatter
 - [x] Validator
-- [x] Parser
+- [x] Parser (ChatGPT)
+- [x] Parser (Joi)
+- [x] Selector de parsers
+- [x] Caracterización del normalizer
 - [x] Filter
 - [x] Filter (filtro por rol)
 - [x] Normalizer
@@ -149,12 +156,13 @@ flowchart TD
     E --> F[Conversation]
     F --> G[runPipeline]
     G --> H[Inspector]
-    H --> I[Parser]
-    I --> J[Sorter]
-    J --> K[Filter]
-    K --> L[Normalizer]
-    L --> M[Renderer]
-    M --> N[Output]
+    H --> I[Parser Selector]
+    I --> J[Parser]
+    J --> K[Sorter]
+    K --> L[Filter]
+    L --> M[Normalizer]
+    M --> N[Renderer]
+    N --> O[Output]
 ```
 
 ---
@@ -182,8 +190,8 @@ Las funcionalidades listadas a continuación no forman parte del objetivo de la 
 
 ### Infraestructura
 
-- Detección automática del formato de conversación.
-- Selección dinámica del parser correspondiente.
+- [x] Detección automática del formato de conversación (sniffing estructural).
+- [x] Selección dinámica del parser correspondiente (Parser Selector con override).
 
 ### Conversation Sources y Adapters previstos
 

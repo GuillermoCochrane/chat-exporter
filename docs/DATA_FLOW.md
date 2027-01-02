@@ -31,12 +31,13 @@ El recorrido completo de una conversación puede resumirse de la siguiente maner
 ```mermaid
 flowchart TD
     A[Conversation Source] --> B["Conversation (RAW)"]
-    B --> C[Conversation Adapter]
-    C --> D["Message[]"]
-    D --> E[Filter]
-    E --> F[Normalizer]
-    F --> G[Renderer]
-    G --> H[Output]
+    B --> C[Parser Selector]
+    C --> D[Conversation Adapter]
+    D --> E["Message[]"]
+    E --> F[Filter]
+    F --> G[Normalizer]
+    G --> H[Renderer]
+    H --> I[Output]
 ```
 
 Cada bloque representa una responsabilidad distinta dentro del sistema.
@@ -102,15 +103,31 @@ El Core nunca realiza suposiciones sobre la estructura interna de una Conversati
 
 ---
 
+## Parser Selector
+
+El Parser Selector es el módulo que detecta automáticamente el proveedor de la conversación analizando la estructura del JSON.
+
+Actualmente reconoce dos proveedores:
+
+- **ChatGPT**: detecta `msg.author` y `msg.content`
+- **Joi**: detecta `page.data.bots` y `msg.senderId`
+
+Si la interfaz proporciona `config.provider`, el selector usa ese parser directamente (override). Si no hay match con ningún proveedor registrado, lanza un error explícito.
+
+A partir de la salida del selector, el resto del pipeline es agnóstico al proveedor.
+
+---
+
 ## Conversation Adapters
 
 Los Conversation Adapters conocen la estructura específica de una `Conversation` determinada.
 
-Actualmente el proyecto implementa este comportamiento para conversaciones de ChatGPT mediante `parser.js`.
+Actualmente el proyecto implementa adaptadores para:
 
-Antes, el parser esperaba un objeto con `mapping`.
+- **ChatGPT** (`src/core/parsers/chatgpt.js`): conversaciones paginadas y stream SSE.
+- **Joi** (`src/core/parsers/joi.js`): conversaciones paginadas por cursor exclusivo.
 
-Ahora admite dos representaciones:
+El adaptador de ChatGPT admite dos representaciones:
 
 ### Conversación paginada
 
@@ -182,14 +199,17 @@ Su flujo actual puede resumirse de la siguiente manera:
 ```mermaid
 flowchart TD
     A[Conversation] --> B[Inspector]
-    B --> C[Parser]
-    C --> D["Message[]"]
-    D --> E[Sorter]
-    E --> F[Filter]
-    F --> G[Normalizer]
+    B --> C[Parser Selector]
+    C --> D[Parser]
+    D --> E["Message[]"]
+    E --> F[Sorter]
+    F --> G[Filter]
+    G --> H[Normalizer]
 ```
 
 El Normalizer es el módulo que invoca el sanitizador específico del proveedor. Cuando un proveedor cambia su formato, es el sanitizador (y el Adapter que lo alimenta) el que se adapta — no el pipeline en su conjunto.
+
+El Parser Selector es el módulo que detecta el proveedor por la estructura del JSON. Cuando un nuevo proveedor se incorpora, únicamente es necesario registrar su adaptador en el selector — el resto del pipeline permanece inalterado.
 
 Cada módulo posee una única responsabilidad y trabaja exclusivamente sobre el contrato recibido.
 
@@ -270,7 +290,7 @@ Este desacoplamiento permite incorporar nuevas interfaces o nuevos proveedores m
 La incorporación de nuevas funcionalidades normalmente ocurre en alguno de estos niveles:
 
 - nuevas Conversation Sources;
-- nuevos Conversation Adapters;
+- nuevos Parser Adapters (registrados en el Parser Selector);
 - nuevos Renderers;
 - nuevos Outputs.
 

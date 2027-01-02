@@ -1504,6 +1504,29 @@ Ordenar por `clientWidth` es una heurística más robusta y KISS que depender de
 
 ---
 
+### E-063: Validación de pipeline multi-proveedor con Joi
+
+#### Objetivo:
+
+Verificar que el pipeline actual puede procesar conversaciones de Joi sin modificaciones al Core, validando la hipótesis de que solo el parser diverge entre proveedores.
+
+#### Resultado
+
+El parser de Joi procesa el stub de conversación y produce un Markdown idéntico al grupo de control (diff vacío). El selector de parsers detecta automáticamente el proveedor por la estructura del JSON.
+
+#### Observaciones
+
+- El parser de Joi cumple el contrato `Message[]` sin necesidad de adaptar filter, sorter, normalizer ni markdown.
+- El sanitizer de ChatGPT (`chatgptContent.js`) actúa como *no-op* sobre el texto plano de Joi: no encuentra JSX, DIL, citas ni componentes GenUI, por lo que el texto sale idéntico al que entró (salvo el colapso de `\n{3,}` → `\n\n`, que no aparece en el stub).
+- La paginación de Joi es por cursor exclusivo (`sequenceNumber` + `direction=Backward`), con páginas disjuntas por construcción. No hay solapamiento que deduplicar.
+- El inspector (`inspector.js`) no funciona con Joi: lee `message.author?.role` y `message.content?.content_type`, que no existen en la estructura de Joi. No falla (optional chaining), pero devuelve estadísticas vacías.
+
+#### Conclusión
+
+ La arquitectura multi-proveedor es viable con solo agregar un parser por proveedor y un selector declarativo. Las deudas técnicas identificadas (sanitizer hardcodeado en normalizer, dedup ausente en Joi, inspector roto) se registran como *deudas elegidas* y se blindan con tests de caracterización. La suite completa por proveedor (parser + sanitizer + filter + sorter) se posterga hasta que un proveedor demuestre necesidad real (ver ADR-0037).
+
+---
+
 ## Descubrimientos
 
 ### Desarrollo
@@ -1571,6 +1594,11 @@ Ordenar por `clientWidth` es una heurística más robusta y KISS que depender de
 - El contenido GenUI de ChatGPT (citas, Entity, AsyncImage, WritingBlock, directivas DIL) se resuelve a Markdown en un sanitizador invocado por el normalizer, usando `metadata.genui_components`, `metadata.search_result_groups` y `metadata.model_dil_v2`. `Message[]` gana `attachments` y `sources` (retrocompatible).
 - Las fuentes de URLs por ref se priorizan: `search_result_groups` (sin UTM, mapeo explícito) > `componentResults` (con UTM, mapeo explícito) > `genui_components` (fallback, `safe_urls` compartidos). Los refs "view" vienen como objeto `{turn_index, ref_type, ref_index}` y se normalizan al formato string de las refs del JSX. `AsyncImageGroup` usa `componentResults[component_resolution_id].state.images[]` (con `image_search_query` + `thumbnail_url`), no `safe_urls`.
 - La detección del contenedor de scroll para la paginación debe priorizar `clientWidth` sobre `scrollHeight` para evitar colisiones con la sidebar cuando el historial es extenso.
+- El contrato `Message[]` es robusto: si un parser cumple `id`, `parent`, `role`, `createTime`, `rawContent.content_type`, `rawContent.parts`, el resto del pipeline funciona sin modificaciones.
+- El sniffing estructural (analizar campos del JSON) es más confiable que el sniffing por URL o por contenido, porque no depende de endpoints ni de clases CSS que pueden cambiar.
+- Un override explícito (`--provider`) con warning por desajuste preserva la utilidad del override para formatos futuros sin sacrificar feedback al usuario (opción C).
+- La validación del *valor* del proveedor debe vivir en el mismo registro que los parsers, no en el validator de la CLI, para evitar duplicar la lista y prevenir dependencias inversas.
+- El sanitizer de ChatGPT es un *no-op* sobre texto plano, pero no es inocuo: colapsa `\n{3,}` → `\n\n`. Este comportamiento se fija con tests de caracterización como deuda técnica elegida.
 
 ### Pre Release
 
